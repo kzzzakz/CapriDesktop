@@ -24,4 +24,4 @@
 - Ejecutar `npm run typecheck` y las pruebas relacionadas con lo cambiado. Para una sincronización amplia: reacciones/captura, selección de Valorant, gaming, hitbox, posición sentada y proveedores CLI. `test-deck-layout.cjs` necesita antes `npm run build`.
 - Tras integrar una actualización autorizada: `npm run dist:win`, verificar el directorio instalado real, cerrar su árbol de procesos incluidos los hijos Python de voz, instalar con `/S` y abrir la app conservando datos. Quitar `ELECTRON_RUN_AS_NODE` del entorno del proceso Electron; comprobar arranque y el hash de `resources/app.asar` contra el build.
 
-Estas reglas reflejan la integración de upstream hasta `dcc8648` (`v1.0.5`, con `HEAD` del fork en `5a8fcba` al 2026-11-22). Revisar los patrones de upstream de nuevo antes de futuras features; esta guía no sustituye leer el código actual. [2026-12-02]
+Estas reglas reflejan la integración de upstream hasta `dcc8648` (`v1.0.5`). Antes de futuras features, revisar lo nuevo de upstream con `git log HEAD..upstream/main` y sus patrones; esta guía no sustituye leer el código actual. [2026-12-06]
