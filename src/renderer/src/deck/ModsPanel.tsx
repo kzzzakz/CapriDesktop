@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Check, Download, Image as ImageIcon, Palette, Plus, RotateCcw, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react'
+import { Check, Download, ExternalLink, Image as ImageIcon, Palette, Plus, RotateCcw, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react'
 import {
   DEFAULT_THEME_COLORS,
   SPRITE_SLOTS,
@@ -244,6 +244,15 @@ export const ModsPanel: React.FC = () => {
           <Sparkles size={16} /> {isEs ? 'Mods y Personajes' : 'Character Mods'}
         </span>
         <div className="flex items-center gap-2">
+          <a
+            href="https://capri-mods-hub.vercel.app"
+            target="_blank"
+            rel="noreferrer"
+            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[#210f10] border border-[var(--cp-red-line)] text-[13px] text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)] cursor-pointer"
+          >
+            <ExternalLink size={13} />
+            {isEs ? 'Web de Mods' : 'Mods Hub'}
+          </a>
           <button
             type="button"
             disabled={busy}
