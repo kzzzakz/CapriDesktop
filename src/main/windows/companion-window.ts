@@ -24,6 +24,7 @@ export function createCompanionWindow(size: { width: number; height: number } = 
     y,
     frame: false,
     transparent: true,
+    backgroundColor: '#00000000',
     alwaysOnTop: true,
     resizable: false,
     hasShadow: false,

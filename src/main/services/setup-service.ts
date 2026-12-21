@@ -135,6 +135,7 @@ function runOnce(cmd: string, args: string[], onLine: (l: string) => void, opts:
     const feed = (buf: Buffer) =>
       buf
         .toString()
+        .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
         .split(/\r?\n|\r/)
         .map((l) => l.trim())
         .filter(Boolean)

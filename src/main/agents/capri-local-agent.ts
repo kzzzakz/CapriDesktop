@@ -350,6 +350,8 @@ export class CapriLocalAgent extends EventEmitter {
   ): Promise<void> {
     this.isCancelled = false
     this.currentPrompt = prompt.trim().slice(0, 200)
+    // User is talking: stop any queued startup patch-notes monologue so it doesn't interrupt the chat
+    updateService.cancelPatchNotes()
     // The background memory pass hands the model back the moment the user talks
     memoryService.interrupt()
     ollamaService.touchActivity()
@@ -1782,9 +1784,17 @@ ${isMac ? '- Answer ordinary questions directly from your knowledge. Never open 
 - CYBERPUNK 2077 NEXT GIG ADVISOR:
   * You can't see the user's journal or map from here and you can't place map markers. Never invent gigs, missions, fixers or districts, and never say you pinned or marked anything. If asked what to do in Cyberpunk, suggest a general activity (a cyberpsycho hunt, an NCPD hustle, a street race) and tell them to ask you with the game open so you can mark it.
 - When creating a file on the user's desktop, use path: "${desktopPath.replace(/\\/g, '\\\\')}\\\\<filename>".
-${windowManager.isGamingModeActive() ? '- The user is playing a game right now: answer in one or two short sentences.\n' : ''}${activeMediaContext}
-${lastScanContext}${memoryContext}
 `
+    // Dynamic per-turn context goes right before the latest user message instead of mutating
+    // conversationHistory[0], so Ollama's KV prompt cache hits the ~5400-token prefix across turns.
+    const dynamicTurnContext = [
+      windowManager.isGamingModeActive() ? 'The user is playing a game right now: answer in one or two short sentences.' : '',
+      activeMediaContext.trim(),
+      lastScanContext.trim(),
+      memoryContext.trim()
+    ]
+      .filter(Boolean)
+      .join('\n')
 
     const toolsSpec = CAPRI_TOOLS.filter(t=>t.name!=='mac_system' || (isMac && isMacSystemRequest(prompt))).map((t) => ({
       type: 'function',
@@ -1907,9 +1917,10 @@ LANGUAGE RULE: ${langDirective}`
           ? [{role:'system',content:`${CAPRI_CHAT_STYLE} ${macGameContext.prompt()} ${lastScanContext} ${voiceActingRules} ${lookRules} ${deviceClockContext()} Platform: macOS on Apple Silicon. You have native commands for system volume/mute, battery, disk, OS info, folders/settings, app launching/quitting and Spotify. You are not limited to reporting volume. You can perform supported actions when explicitly requested, but never claim success without an actual tool result. Your onscreen avatar can be dragged and deliberately shaken for a glitch reaction. These capabilities do not mean unrestricted control of every app or permission. The user's name is ${getUserName()}. Answer their question directly, clearly and briefly using your general knowledge. Correct obvious spelling mistakes when interpreting the question. Historical facts do not require live browser access. If you genuinely do not know, say so plainly. Do not claim to have searched or verified anything. Do not open apps, use tools, suggest a web search, or ask whether to open a browser unless the user explicitly asks for that action. Keep your Cyberpunk personality, but avoid repeating the same catchphrase or mentioning your knowledge base. ${langDirective}`}, ...this.conversationHistory.slice(1)]
           : this.conversationHistory
 
+        const turnDirective = dynamicTurnContext ? `${dynamicTurnContext}\n${langDirective}` : langDirective
         const requestPayload: Record<string, unknown> = {
           model,
-          messages: withLanguageNote(messages, langDirective),
+          messages: withLanguageNote(messages, turnDirective),
           temperature: 0.7,
           // A running game leaves the model less than half its speed: keep spoken replies short
           max_tokens: windowManager.isGamingModeActive() ? GAMING_MAX_TOKENS : wantsLongAnswer(spokenText) ? LONG_MAX_TOKENS : SHORT_MAX_TOKENS,
@@ -2289,6 +2300,16 @@ LANGUAGE RULE: ${langDirective}`
         // A local model that fails says why instead of the offline small talk (issue #37)
         // She reads it out loud: a server error keeps only its status, the raw body stays in the logs
         const message = String((err as Error)?.message || err).replace(/\s+/g, ' ')
+        if (/CUDA error:.*PTX|unsupported toolchain/i.test(message)) {
+          console.warn(`[Capri Agent] Local model ${model} hit CUDA/PTX driver mismatch:`, err)
+          this.emitAssistant(
+            detectedLang === 'es' || consciousnessService.getPreferredLanguage() === 'es'
+              ? '[worried] Ollama falló con tu placa NVIDIA porque el driver está desactualizado para esta versión de Ollama, choomba. Actualizá el driver de NVIDIA (o Ollama) y reiniciá la PC.'
+              : '[worried] Ollama crashed on your NVIDIA GPU because the driver is too old for this Ollama version, choomba. Update your NVIDIA driver (or Ollama) and restart your PC.'
+          )
+          this.finishSession()
+          return
+        }
         const detail = message.match(/^HTTP \d+/)?.[0] ?? message.slice(0, 160)
         console.warn(`[Capri Agent] Local model ${model} failed:`, err)
         await this.runSmartAutonomous(prompt, projectPath, { kind: 'failed', model, detail })

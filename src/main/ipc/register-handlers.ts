@@ -18,7 +18,7 @@ import { windowManager } from '../windows/window-manager'
 import { agentManager } from '../agents/agent-manager'
 import { terminalManager } from '../terminal/terminal-manager'
 import { roamingManager } from '../roaming/roaming-manager'
-import { voiceService } from '../services/voice-service'
+import { voiceService, needsSpokenTranslator } from '../services/voice-service'
 import { benchmarkService } from '../services/benchmark-service'
 import type { QwenTtsConfig } from '../../shared/qwen-tts'
 import { voiceDataDir } from '../services/app-paths'
@@ -311,8 +311,8 @@ export function registerIpcHandlers(): void {
   })
   consciousnessService.onSpokenLanguageChanged((lang) => windowManager.broadcast(IPC_CHANNELS.COMPANION_LINE_LANGUAGE, lang))
 
-  // Spoken language already configured from a previous session: warm the translator in the background
-  if (consciousnessService.getLanguageSettings().speechLang !== 'auto') {
+  // Spoken language differs from text language: warm the translator in the background
+  if (needsSpokenTranslator(consciousnessService.getLanguageSettings())) {
     setTimeout(() => voiceService.warmTranslator(), 5000)
   }
 
@@ -344,6 +344,12 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.BOREDOM_SET_ENABLED, (_event, enabled: boolean) => {
     consciousnessService.setBoredomEnabled(!!enabled)
     return !!enabled
+  })
+
+  ipcMain.handle(IPC_CHANNELS.HW_ACCEL_GET, () => ({ disabled: consciousnessService.getDisableHardwareAcceleration() }))
+  ipcMain.handle(IPC_CHANNELS.HW_ACCEL_SET, (_event, disabled: boolean) => {
+    consciousnessService.setDisableHardwareAcceleration(!!disabled)
+    return { disabled: !!disabled }
   })
 
   ipcMain.handle(IPC_CHANNELS.COMPANION_SET_HIT_THROUGH, (_event, ignore: boolean) => {
@@ -408,7 +414,7 @@ export function registerIpcHandlers(): void {
       ...(STT_ENGINES.includes(sttEngine as SttEngine) ? { sttEngine: sttEngine as SttEngine } : {})
     })
     // Spoken language differs from the text: load the translation model now, not on the first line
-    if (saved.speechLang && saved.speechLang !== 'auto') voiceService.warmTranslator()
+    if (needsSpokenTranslator(saved)) voiceService.warmTranslator()
     windowManager.broadcast(IPC_CHANNELS.COMPANION_LANGUAGE_CHANGED, consciousnessService.getUiLanguage())
     return { ...saved, cloudStt: cloudSttProvider() }
   })

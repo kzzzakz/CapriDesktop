@@ -46,6 +46,8 @@ export interface ConsciousnessData {
   away?: boolean
   /** Start as administrator, for games that run as administrator */
   runAsAdmin?: boolean
+  /** Disable GPU hardware acceleration on next launch (workaround for black transparent background on some GPUs) */
+  disableHardwareAcceleration?: boolean
   gamingScale?: number
   hotkeys?: Hotkeys
   gamingOpacity?: number
@@ -348,6 +350,15 @@ class ConsciousnessService {
 
   public setRunAsAdmin(enabled: boolean): void {
     this.data.runAsAdmin = enabled
+    this.save()
+  }
+
+  public getDisableHardwareAcceleration(): boolean {
+    return !!this.data.disableHardwareAcceleration
+  }
+
+  public setDisableHardwareAcceleration(disabled: boolean): void {
+    this.data.disableHardwareAcceleration = disabled
     this.save()
   }
 

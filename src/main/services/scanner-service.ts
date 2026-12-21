@@ -1602,7 +1602,8 @@ Analyze the drawing, logo, emblem, symbol, or illustration inside this frame car
       // instead of describing first and loading a second model to talk. Measured on an RTX 2060: 0.4s instead of
       // 0.9-1.7s with llava + qwen2.5-coder:7b, and one model (2.9 GB of VRAM) instead of two (9.7 GB)
       if (!reactionResult && visionModel && !isCloudMode() && this.visionModelTalks(visionModel)) {
-        reactionResult = await this.reactToScreenAtOnce(capture.base64, context.join('\n'), lang, 25000, visionModel)
+        const adaptiveTimeout = Math.max(30000, Math.min(75000, Math.round(this.avgLookMs * 1.6)))
+        reactionResult = await this.reactToScreenAtOnce(capture.base64, context.join('\n'), lang, adaptiveTimeout, visionModel)
         if (!this.isWatchingScreen) return
       }
 
@@ -1661,7 +1662,7 @@ Be specific and direct.`
       if (!this.isWatchingScreen || !reactionResult) return
       // How long from looking to having the line: decides how early she looks while still talking
       const lookMs = Date.now() - capturedAt
-      this.avgLookMs = Math.round(this.avgLookMs * 0.6 + Math.min(lookMs, 20000) * 0.4)
+      this.avgLookMs = Math.round(this.avgLookMs * 0.6 + Math.min(lookMs, 60000) * 0.4)
       timing.push(`model ${lookMs}ms`)
       // Thought of while she was still talking: said as soon as she's done, if that's soon
       const heldSince = Date.now()
@@ -1680,7 +1681,8 @@ Be specific and direct.`
       if (Date.now() - heldSince > 150) timing.push(`waited for her voice ${Date.now() - heldSince}ms`)
       console.log(`[ScannerService] Screen reaction timing: ${timing.join(' | ')} | total ${Date.now() - capturedAt}ms`)
       // Took so long the screen has surely moved on (a feed of short videos): look again instead
-      if (Date.now() - capturedAt > (slowModel ? 45000 : 30000)) {
+      const maxStaleMs = slowModel ? 60000 : Math.max(35000, Math.min(75000, Math.round(this.avgLookMs * 1.8)))
+      if (Date.now() - capturedAt > maxStaleMs) {
         console.log('[ScannerService] Reaction arrived too late, discarding:', reactionResult.reaction)
         return
       }
@@ -1869,14 +1871,14 @@ Be specific and direct.`
 
   private groundedAsk(isEs: boolean): string {
     return isEs
-      ? 'Respondé en 2 líneas.\nVEO: en pocas palabras, lo que hay de verdad en la imagen (solo lo que se ve, nada inventado).\nDIGO: 1 sola oración rápida que le decís a {name} sobre eso.'
-      : 'Answer in 2 lines.\nSEE: in a few words, what is really in the picture (only what is visible, nothing made up).\nSAY: 1 quick spoken sentence you tell {name} about it.'
+      ? 'Respondé en 2 líneas.\nVEO: en pocas palabras, lo concreto que se ve en la imagen (personajes, acción, escena, juego o texto visible; nada inventado).\nDIGO: 1 oración expresiva y específica para {name} reaccionando de verdad a ese detalle concreto (nada genérico ni aburrido).'
+      : 'Answer in 2 lines.\nSEE: in a few words, what is concretely visible in the picture (characters, action, scene, game or visible text; nothing made up).\nSAY: 1 expressive, specific spoken sentence to {name} genuinely reacting to that exact detail (never generic filler).'
   }
 
   private watchReactionAsk(isEs: boolean): string {
     return isEs
-      ? 'Decile a {name} en 1 sola oración rápida lo que ves o lo que opinás de lo que está pasando en pantalla.'
-      : 'Tell {name} in 1 quick spoken sentence what you see or what you think of what is happening on screen.'
+      ? 'Reaccioná ante {name} en 1 sola oración viva y específica sobre un detalle concreto que esté pasando en pantalla (personaje, jugada, escena o texto), sin frases genéricas.'
+      : 'React to {name} in 1 lively, specific spoken sentence about a concrete detail happening on screen (character, play, scene, or text), avoiding generic filler.'
   }
 
   /** Her persona watching the screen with {name}; `seen` is what her sensors picked up */
@@ -1986,9 +1988,14 @@ REACTION RULES:
     this.reactionFailureToldAt = Date.now()
     const isEs = consciousnessService.getPreferredLanguage() === 'es'
     const short = detail.replace(/\s+/g, ' ').slice(0, 120)
-    const line = isEs
-      ? `[worried] Estoy mirando tu pantalla pero no puedo comentarla, choomba: el modelo ${model || 'capri'} falla (${short}). Revisalo en IA y modelos; en Configuración > Logs está el detalle.`
-      : `[worried] I'm watching your screen but I can't comment on it, choomba: the model ${model || 'capri'} keeps failing (${short}). Check it in AI & models; Settings > Logs has the details.`
+    const timedOut = /timeout|timed out|aborted/i.test(detail)
+    const line = timedOut && !isCloudMode()
+      ? isEs
+        ? `[worried] La visión local con ${model || 'Ollama'} tarda demasiado en esta PC, choomba (probablemente está corriendo en CPU o falta RAM). Probá elegir un modelo de visión en la nube en Configuración > IA y modelos.`
+        : `[worried] Local vision with ${model || 'Ollama'} is too slow on this PC, choomba (likely running on CPU or low RAM). Try switching to a cloud vision model in Settings > AI & models.`
+      : isEs
+        ? `[worried] Estoy mirando tu pantalla pero no puedo comentarla, choomba: el modelo ${model || 'capri'} falla (${short}). Revisalo en IA y modelos; en Configuración > Logs está el detalle.`
+        : `[worried] I'm watching your screen but I can't comment on it, choomba: the model ${model || 'capri'} keeps failing (${short}). Check it in AI & models; Settings > Logs has the details.`
     agentManager.setCompanionSpeech(line, Math.max(6000, line.length * 60), true, undefined, true)
   }
 

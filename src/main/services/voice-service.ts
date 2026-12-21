@@ -63,6 +63,14 @@ interface TtsJob {
   timer?: NodeJS.Timeout
 }
 
+/** Only warm or rely on a separate translator model when spoken language differs from written language */
+export function needsSpokenTranslator(settings: { textLang?: string; speechLang?: string }): boolean {
+  const speech = settings.speechLang && settings.speechLang !== 'auto' ? settings.speechLang : ''
+  if (!speech) return false
+  const text = settings.textLang && settings.textLang !== 'auto' ? settings.textLang : ''
+  return !text || speech !== text
+}
+
 export class VoiceService {
   private static instance: VoiceService
   private sttWorker: ChildProcess | null = null
@@ -698,9 +706,10 @@ export class VoiceService {
     const settings = consciousnessService.getLanguageSettings()
     const chosenVoice = settings.speechLang && settings.speechLang !== 'auto' ? settings.speechLang : ''
     const speechLang = chosenVoice || (settings.textLang && settings.textLang !== 'auto' ? settings.textLang : '')
-    // Only the text language set: translated when the line is clearly in another one, so a short
-    // "Woah!" isn't sent to the translator for nothing
-    const clearly = chosenVoice ? targetLang : clearLanguageOf(cleanText)
+    // Only the text language set, or speech and text locked to the same language: translate only when
+    // the line is clearly in another language, so short lines aren't sent to the translator for nothing
+    const sameAsText = !!chosenVoice && settings.textLang === chosenVoice
+    const clearly = chosenVoice && !sameAsText ? targetLang : clearLanguageOf(cleanText)
     if (!langOverride && speechLang && ((clearly && clearly !== speechLang) || strayLanguageOf(cleanText, speechLang))) {
       // Quoted text (a video title, a song) is said as written, in its own language: the translator
       // only gets markers in its place, and the original goes back afterwards

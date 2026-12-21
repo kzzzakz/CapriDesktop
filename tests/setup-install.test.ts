@@ -72,9 +72,15 @@ test('a progress line that is really an error is not dropped', () => {
   assert.equal(out[0].level, 'error')
 })
 
-test('canCreateSymlink says yes where links work and leaves nothing behind', () => {
+test('canCreateSymlink says yes where links work and leaves nothing behind', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-sym-'))
   try {
+    // Non-admin Windows without Developer Mode refuses symlinks (EPERM); verify probe cleans up and skip
+    if (process.platform === 'win32' && !canCreateSymlink(dir)) {
+      assert.deepEqual(fs.readdirSync(dir), [])
+      t.skip('Windows user lacks SeCreateSymbolicLinkPrivilege')
+      return
+    }
     assert.equal(canCreateSymlink(dir), true)
     assert.equal(canCreateSymlink(path.join(dir, 'not', 'created', 'yet')), true, 'probes the closest folder that exists')
     assert.deepEqual(fs.readdirSync(dir), [])

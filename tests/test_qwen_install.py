@@ -95,8 +95,13 @@ class DownloadTests(Sandbox):
         self.assertIs(calls[0]['local_dir_use_symlinks'], False)
 
     def test_links_an_old_downloader_left_behind_become_real_files(self):
-        with patch.dict(sys.modules, huggingface_hub=fake_hub(version='0.20.3', link_big_files=True)), patch('sys.stdout', io.StringIO()):
-            voice.prepare_qwen('custom', '0.6B')
+        try:
+            with patch.dict(sys.modules, huggingface_hub=fake_hub(version='0.20.3', link_big_files=True)), patch('sys.stdout', io.StringIO()):
+                voice.prepare_qwen('custom', '0.6B')
+        except OSError as exc:
+            if getattr(exc, 'winerror', None) == 1314:
+                self.skipTest('Windows user lacks SeCreateSymbolicLinkPrivilege')
+            raise
         self.assertEqual(self.tree_symlinks(), [])
         self.assertEqual(os.path.getsize(os.path.join(voice.qwen_local_dir(REPO), 'model.safetensors')), 4096)
 

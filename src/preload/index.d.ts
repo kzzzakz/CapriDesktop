@@ -130,6 +130,8 @@ export interface IElectronAPI {
     getScale: () => Promise<{ desktop: number; gaming: number }>
     getAdminMode: () => Promise<{ enabled: boolean; elevated: boolean }>
     setAdminMode: (enabled: boolean) => Promise<{ enabled: boolean; elevated: boolean; relaunching: boolean }>
+    getHardwareAcceleration: () => Promise<{ disabled: boolean }>
+    setHardwareAcceleration: (disabled: boolean) => Promise<{ disabled: boolean }>
     setScale: (kind: 'desktop' | 'gaming', value: number) => Promise<number>
     setGamingOpacity: (value: number) => Promise<number>
     onGamingOpacityChanged: (callback: (value: number) => void) => () => void

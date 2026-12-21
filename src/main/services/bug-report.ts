@@ -11,6 +11,7 @@ import { getLlmSettings } from './llm-gateway'
 import { consciousnessService } from './consciousness-service'
 import { voiceService } from './voice-service'
 import { agentManager } from '../agents/agent-manager'
+import { detectGpu } from './gpu-budget-service'
 import type { BugReportResult } from '../../shared/logs'
 
 /** GitHub cuts issue bodies at 65,536 characters; the report stays under it with room for a description */
@@ -54,10 +55,18 @@ async function systemSummary(): Promise<string[]> {
     llm.provider === 'cloud' || llm.provider === 'app'
       ? `${llm.provider} (${llm.preset || 'custom'}), model ${llm.model || 'default'}${llm.provider === 'cloud' ? `, ${llm.hasKey ? 'key saved' : 'no key'}` : ''}`
       : `local (Ollama), model ${agentManager.getConfig().model || 'capri'}`
+  let gpuSummary = 'unknown'
+  try {
+    const gpu = await detectGpu()
+    const features = app.getGPUFeatureStatus()
+    const hwOff = consciousnessService.getDisableHardwareAcceleration() || app.commandLine.hasSwitch('disable-gpu')
+    gpuSummary = `${gpu.name || gpu.kind}${gpu.totalBytes ? ` (${(gpu.totalBytes / 1024 ** 3).toFixed(1)} GB)` : ''}; compositing: ${features.gpu_compositing || 'unknown'}${hwOff ? '; hw-accel disabled' : ''}`
+  } catch {}
   const last = llm.lastRequest
   return [
     `- **Capri:** ${app.getVersion()}${app.isPackaged ? '' : ' (dev)'}`,
     `- **System:** ${os.type()} ${os.release()} (${process.arch}), ${Math.round(os.totalmem() / 1024 ** 3)} GB RAM, ${os.cpus()[0]?.model?.trim() || 'unknown CPU'}`,
+    `- **GPU:** ${gpuSummary}`,
     `- **Electron:** ${process.versions.electron}`,
     `- **Brain:** ${brain}`,
     `- **Vision model:** ${llm.visionModel || 'local default'}`,

@@ -26,11 +26,11 @@ const WORDS: Record<LatinLang, string> = {
     arquivo pasta tarefa lição licao computador tela jogo jogar então entao também tambem demais agora cadê cade comigo pode podem
     consegue pesquisa pesquisar desse dessa disso daqui vamos bora deixa olha mim está gente tá né isso uma procura foto oi com hoje quero tenho sei sim eu ele ela nós bem
     conversar brasil brasileiro português portugues`,
-  fr: `bonjour salut merci pourquoi avec je vous nous est les des une dans pour pas oui comment quoi ça suis peux faire ouvre
-    mets moi toi mon ma mes ton ta tes sur chanson ferme joue cherche dessine êtes c'est j'ai tu ai as sont être aussi très`,
+  fr: `bonjour salut merci pourquoi avec je vous nous est les des une dans pas oui quoi ça suis peux faire ouvre
+    mets moi toi mon ma mes ton ta tes sur chanson ferme joue cherche dessine êtes c'est j'ai tu ai sont être aussi très`,
   de: `hallo danke guten morgen nicht bitte wie ich du und der das ist ein eine mir mach öffne kannst wir sie auf für warum
     spiele schließe lied musik suche zeichne bist hast ja nein wer wo gut sehr auch mein dein zu mit`,
-  it: `ciao grazie sono della perché non gli questo questa come voglio puoi fare anche molto bene sei hai amico ora chi cosa
+  it: `ciao grazie sono della perché non gli questo questa voglio puoi anche molto bene sei hai amico ora chi cosa
     apri chiudi canzone suona cerca disegna buongiorno buonasera sì mio tuo per dove quando`,
   pl: `cześć czesc dzień dzien dobry dziękuję dziekuje proszę prosze jak się sie nie tak czy jest mam mnie ja ty dlaczego
     gdzie kiedy otwórz otworz zagraj włącz wlacz możesz mozesz jesteś jestes masz dobrze bardzo chcę chce muszę musze kim co

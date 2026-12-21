@@ -201,6 +201,10 @@ const api = {
 
     setAdminMode: (enabled: boolean): Promise<{ enabled: boolean; elevated: boolean; relaunching: boolean }> => ipcRenderer.invoke(IPC_CHANNELS.ADMIN_SET, enabled),
 
+    getHardwareAcceleration: (): Promise<{ disabled: boolean }> => ipcRenderer.invoke(IPC_CHANNELS.HW_ACCEL_GET),
+
+    setHardwareAcceleration: (disabled: boolean): Promise<{ disabled: boolean }> => ipcRenderer.invoke(IPC_CHANNELS.HW_ACCEL_SET, disabled),
+
     setScale: (kind: 'desktop' | 'gaming', value: number): Promise<number> => ipcRenderer.invoke(IPC_CHANNELS.COMPANION_SCALE_SET, kind, value),
 
     setGamingOpacity: (value: number): Promise<number> => ipcRenderer.invoke(IPC_CHANNELS.GAMING_OPACITY_SET, value),

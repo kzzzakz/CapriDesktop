@@ -144,6 +144,30 @@ const speakTime = (text: string) => Math.max(5000, text.length * 70 + 2000)
 
 class UpdateService {
   private busy = false
+  private patchNotesCancel: (() => void) | null = null
+  private patchNotesCancelled = false
+
+  /** User started talking to Capri: stop reading queued startup patch notes so they don't interrupt */
+  public cancelPatchNotes(): void {
+    this.patchNotesCancelled = true
+    this.patchNotesCancel?.()
+    this.patchNotesCancel = null
+  }
+
+  private waitInterruptible(ms: number): Promise<boolean> {
+    if (this.patchNotesCancelled) return Promise.resolve(false)
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (this.patchNotesCancel === cancel) this.patchNotesCancel = null
+        resolve(true)
+      }, ms)
+      const cancel = () => {
+        clearTimeout(timer)
+        resolve(false)
+      }
+      this.patchNotesCancel = cancel
+    })
+  }
 
   /** On the first run of a newer version, read the scripts of every version that was skipped */
   public async announcePatchNotesIfUpdated(): Promise<void> {
@@ -155,18 +179,25 @@ class UpdateService {
       return
     }
 
+    this.patchNotesCancelled = false
     // Once her window listens, and a moment more so her first words on screen come first
     const ready = await whenCompanionReady(90000)
     if (!ready) console.warn('[UpdateService] Her window never said it was ready: reading the patch notes anyway')
-    await wait(3000)
+    if (!(await this.waitInterruptible(3000))) {
+      consciousnessService.setLastRunVersion(current)
+      return
+    }
     const lang = speechLang()
-    const skipped = scriptVersions().filter((v) => compareVersions(v, last) > 0 && compareVersions(v, current) <= 0)
-    console.log(`[UpdateService] updated ${last} -> ${current}, patch scripts: ${skipped.join(', ') || 'none'}`)
+    const allSkipped = scriptVersions().filter((v) => compareVersions(v, last) > 0 && compareVersions(v, current) <= 0)
+    // Jumping many versions at once shouldn't lock her in a 3-minute monologue: read the latest 2 at most
+    const skipped = allSkipped.slice(-2)
+    console.log(`[UpdateService] updated ${last} -> ${current}, patch scripts: ${skipped.join(', ') || 'none'}${allSkipped.length > skipped.length ? ` (trimmed from ${allSkipped.length})` : ''}`)
     for (const v of skipped) {
+      if (this.patchNotesCancelled) break
       const script = readPatchScript(v, lang)
       if (!script) continue
       speak(script, true)
-      await wait(speakTime(script))
+      if (!(await this.waitInterruptible(speakTime(script)))) break
     }
     // Only now: closing her in the middle shouldn't lose the notes for good
     consciousnessService.setLastRunVersion(current)

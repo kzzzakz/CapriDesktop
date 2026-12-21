@@ -66,6 +66,14 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 const testData = app.commandLine.getSwitchValue('user-data-dir')
 if (testData) app.setPath('userData', path.resolve(testData))
 
+// Honor saved software-rendering fallback before Chromium initializes GPU compositing (issue #19)
+try {
+  const raw = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'capri_consciousness.json'), 'utf-8'))
+  if (raw?.disableHardwareAcceleration || app.commandLine.hasSwitch('disable-gpu')) {
+    app.disableHardwareAcceleration()
+  }
+} catch {}
+
 // Ensure single instance lock so multiple companions don't overlap
 const gotTheLock = app.requestSingleInstanceLock()
 if (!gotTheLock) {

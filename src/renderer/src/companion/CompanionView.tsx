@@ -2663,6 +2663,20 @@ export const CompanionView: React.FC = () => {
           <button
             onClick={() => {
               setIsContextMenuOpen(false)
+              void window.api.desktop.openSettings(false)
+            }}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[#2a1213] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
+          >
+            <Sliders size={13} className="text-cyan-400 shrink-0" />
+            <div className="flex flex-col">
+              <span className="font-bold text-[13px]">{tr('deck_settingsTitle')}</span>
+              <span className="text-[11px] text-stone-500">AI / Capri / Voice / Language</span>
+            </div>
+          </button>
+
+          <button
+            onClick={() => {
+              setIsContextMenuOpen(false)
               openVoiceSettings()
             }}
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[#2a1213] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"

@@ -242,7 +242,11 @@ export const IPC_CHANNELS = {
 
   // Watch Party & Desktop Control
   WATCH_PARTY_STATE_CHANGED: 'watchParty:stateChanged',
-  DESKTOP_CONTROLLER_ACTION: 'desktopController:action'
+  DESKTOP_CONTROLLER_ACTION: 'desktopController:action',
+
+  // Hardware acceleration toggle (transparency fallback for issue #19)
+  HW_ACCEL_GET: 'companion:hwAccelGet',
+  HW_ACCEL_SET: 'companion:hwAccelSet'
 } as const
 
 export type CompanionEmotionState =

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Monitor } from 'lucide-react'
-import { useT } from '../utils/useUiLang'
+import { useT, useUiLang } from '../utils/useUiLang'
 import { COMPANION_SCALE_MAX, COMPANION_SCALE_MIN, GAMING_OPACITY_MIN } from '../../../shared/hotkeys'
 
 interface DisplayInfo {
@@ -15,11 +15,14 @@ interface DisplayInfo {
 /** Which monitor she lives on, and whether she may do things on her own when she's bored */
 export const BehaviorSettings: React.FC = () => {
   const t = useT()
+  const isEs = useUiLang() === 'es'
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [boredom, setBoredom] = useState(true)
   const [gamingOpacity, setGamingOpacity] = useState(1)
   const [scale, setScale] = useState({ desktop: 1, gaming: 1 })
   const [admin, setAdmin] = useState<{ enabled: boolean; elevated: boolean } | null>(null)
+  const [hwDisabled, setHwDisabled] = useState(false)
+  const [hwRestartHint, setHwRestartHint] = useState(false)
 
   const load = () => window.api.companion.listDisplays().then(setDisplays).catch(() => {})
 
@@ -29,6 +32,7 @@ export const BehaviorSettings: React.FC = () => {
     window.api.companion.getGamingOpacity().then(setGamingOpacity).catch(() => {})
     window.api.companion.getScale().then(setScale).catch(() => {})
     window.api.companion.getAdminMode().then(setAdmin).catch(() => {})
+    window.api.companion.getHardwareAcceleration?.().then((r) => setHwDisabled(!!r?.disabled)).catch(() => {})
   }, [])
 
   const current = displays.find((d) => d.current)
@@ -82,6 +86,26 @@ export const BehaviorSettings: React.FC = () => {
           <p className="text-[12px] text-stone-500">{t('vs_runAsAdminHint')} {admin.elevated ? t('vs_adminNow') : t('vs_adminNotNow')}</p>
         </div>
       )}
+      <div className="space-y-1">
+        <label className="flex items-center gap-2 text-[13px] text-stone-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={hwDisabled}
+            onChange={(e) => {
+              const next = e.target.checked
+              setHwDisabled(next)
+              setHwRestartHint(true)
+              void window.api.companion.setHardwareAcceleration?.(next)
+            }}
+          />
+          {isEs ? 'Desactivar aceleración por hardware (arregla fondo negro en algunas GPUs)' : 'Disable hardware acceleration (fixes black background on some GPUs)'}
+        </label>
+        {hwRestartHint && (
+          <p className="text-[12px] text-amber-400">
+            {isEs ? 'Reiniciá Capri para aplicar este cambio.' : 'Restart Capri for this change to take effect.'}
+          </p>
+        )}
+      </div>
       {/* Her size, on the desktop and docked in Gaming Mode: the window and everything in it scale together */}
       {(['desktop', 'gaming'] as const).map((kind) => (
         <label key={kind} className="block text-[13px] text-stone-300">
