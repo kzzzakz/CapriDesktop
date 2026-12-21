@@ -259,6 +259,9 @@ export function themeToCssVars(raw?: Partial<ModThemeColors> | null): Record<str
     '--cp-red-dim': c.primaryDim,
     '--cp-red-line': hexToRgba(c.primary, 0.28),
     '--cp-red-fill': blendHex(c.panel, c.primary, 0.16),
+    '--cp-red-soft': hexToRgba(c.primary, 0.2),
+    '--cp-red-border': hexToRgba(c.primary, 0.7),
+    '--cp-red-glow': hexToRgba(c.primary, 0.5),
     '--cp-bar': blendHex(c.bg, c.primary, 0.06),
     '--cp-surface': blendHex(c.bg, c.primary, 0.1),
     '--cp-surface-hi': blendHex(c.bg, c.primary, 0.18),
@@ -266,11 +269,19 @@ export function themeToCssVars(raw?: Partial<ModThemeColors> | null): Record<str
     '--cp-active-border': blendHex(c.bg, c.primary, 0.42),
     '--cp-border': blendHex(c.bg, c.primary, 0.18),
     '--cp-cyan': c.accent,
+    '--cp-cyan-soft': hexToRgba(c.accent, 0.16),
+    '--cp-cyan-border': hexToRgba(c.accent, 0.48),
     '--cp-yellow': c.yellow,
     '--cp-bg': c.bg,
     '--cp-panel': c.panel,
+    '--cp-panel-alpha': hexToRgba(c.panel, 0.94),
     '--cp-text': c.text,
-    '--cp-muted': c.muted
+    '--cp-muted': c.muted,
+    '--cp-bubble-border': c.primary,
+    '--cp-bubble-border-soft': hexToRgba(c.primary, 0.42),
+    '--cp-bubble-glow': hexToRgba(c.primary, 0.45),
+    '--cp-bubble-bar': c.accent,
+    '--cp-bubble-bar-glow': hexToRgba(c.accent, 0.5)
   }
 }
 

@@ -3,6 +3,7 @@ import { useCompanionStore } from '../stores/useCompanionStore'
 import { useAgentStore } from '../stores/useAgentStore'
 import { AgentChat } from './AgentChat'
 import { useT } from '../utils/useUiLang'
+import { useActiveMod } from '../utils/modTheme'
 import { Eye, Sliders, MessageSquarePlus } from 'lucide-react'
 import ojos2Video from '../assets/ojos2.mp4'
 import capri2Video from '../assets/Capri2.mp4'
@@ -11,6 +12,8 @@ import ojosWebp from '../assets/capri/ojos/ojos.webp'
 
 export const CapriCommandCenter: React.FC = () => {
   const t = useT()
+  const activeMod = useActiveMod()
+  const characterName = (activeMod?.characterName || 'Capri').toUpperCase()
   const { emotion, speech, setEmotion } = useCompanionStore()
   const { isRunning, resetChat } = useAgentStore()
   const capri2VideoRef = useRef<HTMLVideoElement>(null)
@@ -98,20 +101,20 @@ export const CapriCommandCenter: React.FC = () => {
          ========================================================================= */}
       <div className="relative z-10 w-full h-full flex flex-col">
         {/* Netwatch Style Top Sub-Bar */}
-        <div className="cp-deck-chatbar h-8 bg-black/60 border-b border-[#311718] px-3 flex items-center justify-between text-[13px] text-stone-300 backdrop-blur-md shrink-0">
+        <div className="cp-deck-chatbar h-8 bg-black/60 border-b border-[var(--cp-border)] px-3 flex items-center justify-between text-[13px] text-stone-300 backdrop-blur-md shrink-0">
           <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-none ${
                 emotion === 'capri2'
-                  ? 'bg-yellow-400 animate-ping'
+                  ? 'bg-[var(--cp-yellow)] animate-ping'
                   : isRunning
-                  ? 'bg-yellow-400 animate-pulse'
-                  : 'bg-cyan-400'
+                  ? 'bg-[var(--cp-yellow)] animate-pulse'
+                  : 'bg-[var(--cp-cyan)]'
               }`}
             />
             <span className="text-stone-200 font-semibold tracking-wide flex items-center gap-1.5">
-              <Eye size={12} className="text-cyan-400" />
-              <span>CAPRI</span>
+              <Eye size={12} className="text-[var(--cp-cyan)]" />
+              <span>{characterName}</span>
               <span className="text-stone-500 font-normal">{isRunning ? t('cc_working') : t('cc_online')}</span>
             </span>
           </div>
@@ -120,14 +123,14 @@ export const CapriCommandCenter: React.FC = () => {
             <button
               onClick={resetChat}
               disabled={isRunning}
-              className="flex items-center gap-1 bg-[#1f0e0e]/80 border border-[#3c1c1d] rounded-none px-1.5 py-0.5 text-stone-300 hover:text-white hover:border-cp-500/50 disabled:opacity-40 cursor-pointer"
+              className="flex items-center gap-1 bg-[var(--cp-surface)]/80 border border-[var(--cp-active-bg)] rounded-none px-1.5 py-0.5 text-stone-300 hover:text-white hover:border-[var(--cp-red)]/50 disabled:opacity-40 cursor-pointer"
               title={t('cc_newChatTitle')}
             >
               <MessageSquarePlus size={11} />
               <span className="text-[11px]">{t('cc_newChat')}</span>
             </button>
             {/* Opacity Control for terminal transparency */}
-            <div className="flex items-center gap-1 bg-[#1f0e0e]/80 border border-[#3c1c1d] rounded-none px-1.5 py-0.5">
+            <div className="flex items-center gap-1 bg-[var(--cp-surface)]/80 border border-[var(--cp-active-bg)] rounded-none px-1.5 py-0.5">
               <Sliders size={10} className="text-stone-400" />
               <span className="text-stone-500 text-[11px]">{t('cc_backdrop')}:</span>
               <button
@@ -171,7 +174,7 @@ export const CapriCommandCenter: React.FC = () => {
         </div>
 
         {/* Live Speech / Subtitle Line */}
-        <div className="bg-black/40 border-b border-[#311718]/70 px-3 py-1 flex items-center justify-between text-[14px] backdrop-blur-sm shrink-0">
+        <div className="bg-black/40 border-b border-[var(--cp-border)]/70 px-3 py-1 flex items-center justify-between text-[14px] backdrop-blur-sm shrink-0">
           <div className="flex items-center gap-2 text-stone-300 truncate max-w-[80%]">
             <span className="text-cp-400 font-bold text-[14px]">&gt;</span>
             <span className="text-[13px] truncate">

@@ -4,6 +4,7 @@ import React from 'react'
 import { X } from 'lucide-react'
 import { useUiLang } from '../utils/useUiLang'
 import { useHotkeyLabels } from '../utils/useHotkeys'
+import { useActiveMod } from '../utils/modTheme'
 
 interface SpeechBubbleProps {
   text: string | null
@@ -42,6 +43,8 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
   const uiLang = useUiLang()
   const es = uiLang === 'es'
   const talkKey = useHotkeyLabels().talk
+  const activeMod = useActiveMod()
+  const speakerName = (activeMod?.characterName || 'Capri').toLowerCase()
   // Dynamic animated thinking dots: thinking. -> thinking.. -> thinking...
   const [thinkingDots, setThinkingDots] = React.useState('.')
   React.useEffect(() => {
@@ -78,10 +81,19 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
         WebkitAppRegion: 'no-drag'
       } as React.CSSProperties}
     >
-      {/* Outer Cyan Neon Border with Chamfered Corners (Cut Top-Left and Cut Bottom-Right) */}
-      <div className="hud-chamfer-box p-[2px] bg-[#00f0ff] shadow-[0_0_14px_rgba(0,240,255,0.4)] flex flex-col min-h-0">
+      {/* Outer Neon Border with Chamfered Corners (Cut Top-Left and Cut Bottom-Right) */}
+      <div
+        className="hud-chamfer-box p-[2px] flex flex-col min-h-0"
+        style={{
+          backgroundColor: 'var(--cp-bubble-border, #00f0ff)',
+          boxShadow: '0 0 14px var(--cp-bubble-glow, rgba(0, 240, 255, 0.4))'
+        }}
+      >
         {/* Inner Dark Surface */}
-        <div className={`hud-chamfer-box-inner bg-[#080a12]/95 backdrop-blur-xl ${compact ? 'px-2.5 py-1.5' : 'px-3.5 py-2'} relative flex flex-col min-h-0`}>
+        <div
+          className={`hud-chamfer-box-inner backdrop-blur-xl ${compact ? 'px-2.5 py-1.5' : 'px-3.5 py-2'} relative flex flex-col min-h-0`}
+          style={{ backgroundColor: 'var(--cp-panel-alpha, rgba(8, 10, 18, 0.95))' }}
+        >
           {/* Header Controls (Dismiss) */}
           {onClose && (
             <div className="absolute top-2 right-2.5 flex items-center gap-1.5 z-10">
@@ -99,15 +111,30 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
             </div>
           )}
 
-          {/* Vertical Red/Magenta Accent Line on the left */}
-          <div className={`border-l-[3px] border-[#ff003c] ${compact ? 'pl-2 pr-2.5 gap-0.5' : 'pl-3 pr-4 gap-1'} flex flex-col min-h-0 shadow-[-2px_0_10px_rgba(255,0,60,0.5)]`}>
+          {/* Vertical Accent Line on the left */}
+          <div
+            className={`border-l-[3px] ${compact ? 'pl-2 pr-2.5 gap-0.5' : 'pl-3 pr-4 gap-1'} flex flex-col min-h-0`}
+            style={{
+              borderLeftColor: 'var(--cp-bubble-bar, #ff003c)',
+              boxShadow: '-2px 0 10px var(--cp-bubble-bar-glow, rgba(255, 0, 60, 0.5))'
+            }}
+          >
             {/* Real-time Voice Command Stream */}
             {(isRecordingVoice || isProcessingVoice) ? (
               <div className="flex flex-col gap-1.5 py-0.5 w-full animate-fade-in">
-                <div className="flex items-center justify-between text-[11px] font-bold text-[#ff0055] tracking-wider">
+                <div
+                  className="flex items-center justify-between text-[11px] font-bold tracking-wider"
+                  style={{ color: 'var(--cp-red, #ff0055)' }}
+                >
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#ff0055] animate-ping" />
-                    <span className="font-terminal uppercase text-[#00f0ff]">
+                    <span
+                      className="w-2 h-2 rounded-full animate-ping"
+                      style={{ backgroundColor: 'var(--cp-red, #ff0055)' }}
+                    />
+                    <span
+                      className="font-terminal uppercase"
+                      style={{ color: 'var(--cp-cyan, #00f0ff)' }}
+                    >
                       {isProcessingVoice ? '[DECODING VOICE...]' : '[RECORDING // LISTENING...]'}
                     </span>
                   </div>
@@ -116,9 +143,11 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
                     {[0.6, 1.1, 1.5, 0.9, 1.3, 0.7].map((factor, i) => (
                       <div
                         key={i}
-                        className="w-1 bg-[#00f0ff] rounded-full transition-all duration-75 shadow-[0_0_4px_#00f0ff]"
+                        className="w-1 rounded-full transition-all duration-75"
                         style={{
-                          height: `${Math.max(2, Math.min(13, Math.round(((audioLevel || 0) / 100) * 13 * factor)))}px`
+                          height: `${Math.max(2, Math.min(13, Math.round(((audioLevel || 0) / 100) * 13 * factor)))}px`,
+                          backgroundColor: 'var(--cp-cyan, #00f0ff)',
+                          boxShadow: '0 0 4px var(--cp-cyan, #00f0ff)'
                         }}
                       />
                     ))}
@@ -126,14 +155,30 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
                 </div>
 
                 {/* Live stream of captured words */}
-                <div className="min-h-[26px] text-[12px] font-mono text-cyan-200 bg-black/75 px-2.5 py-1.5 rounded border border-cyan-400/60 shadow-[0_0_10px_rgba(0,240,255,0.25)] flex items-center flex-wrap break-words leading-tight">
-                  <span className="text-[#fcee0a] font-bold mr-1.5 select-none font-terminal">&gt; you:</span>
-                  <span className="text-white">
+                <div
+                  className="min-h-[26px] text-[12px] font-mono bg-black/75 px-2.5 py-1.5 rounded border flex items-center flex-wrap break-words leading-tight"
+                  style={{
+                    color: 'var(--cp-text, #cffafe)',
+                    borderColor: 'var(--cp-cyan-border, rgba(34, 211, 238, 0.6))',
+                    boxShadow: '0 0 10px var(--cp-bubble-glow, rgba(0, 240, 255, 0.25))'
+                  }}
+                >
+                  <span
+                    className="font-bold mr-1.5 select-none font-terminal"
+                    style={{ color: 'var(--cp-yellow, #fcee0a)' }}
+                  >
+                    &gt; you:
+                  </span>
+                  <span style={{ color: 'var(--cp-text, #ffffff)' }}>
                     {liveVoiceText ? `"${liveVoiceText}"` : (isProcessingVoice ? 'Processing command...' : 'Listening... your words will appear here...')}
                   </span>
                   <span
-                    className="inline-block w-1.5 h-3.5 ml-1 bg-[#00f0ff] align-middle shadow-[0_0_6px_#00f0ff]"
-                    style={{ animation: 'blink-caret 0.7s infinite' }}
+                    className="inline-block w-1.5 h-3.5 ml-1 align-middle"
+                    style={{
+                      backgroundColor: 'var(--cp-cyan, #00f0ff)',
+                      boxShadow: '0 0 6px var(--cp-cyan, #00f0ff)',
+                      animation: 'blink-caret 0.7s infinite'
+                    }}
                   />
                 </div>
 
@@ -155,10 +200,20 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
                     <button
                       type="button"
                       onClick={onStopVoice}
-                      className="px-2 py-0.5 rounded bg-[#ff003c]/20 hover:bg-[#ff003c]/40 text-[#ff0055] border border-[#ff003c]/70 text-[10px] font-bold cursor-pointer transition-colors shadow-sm flex items-center gap-1"
+                      className="px-2 py-0.5 rounded border text-[10px] font-bold cursor-pointer transition-colors shadow-sm flex items-center gap-1 hover:brightness-125"
+                      style={{
+                        backgroundColor: 'var(--cp-red-soft, rgba(255, 0, 60, 0.2))',
+                        color: 'var(--cp-red-hi, #ff0055)',
+                        borderColor: 'var(--cp-red-border, rgba(255, 0, 60, 0.7))'
+                      }}
                     >
                       <span>{es ? '[ENVIAR]' : `[${localizeLine('Send', uiLang).toUpperCase()}]`}</span>
-                      <span className="text-[9px] px-1 bg-[#ff003c] text-white rounded">{talkKey}</span>
+                      <span
+                        className="text-[9px] px-1 text-white rounded"
+                        style={{ backgroundColor: 'var(--cp-red, #ff003c)' }}
+                      >
+                        {talkKey}
+                      </span>
                     </button>
                   )}
                   </div>
@@ -168,16 +223,25 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
               <>
                 {/* User prompt line (only rendered when an active user prompt exists - never shows stale prompts) */}
                 {userPrompt && (
-                  <div className="shrink-0 text-[11px] leading-tight text-[#8f9bb3] tracking-wide truncate">
+                  <div
+                    className="shrink-0 text-[11px] leading-tight tracking-wide truncate"
+                    style={{ color: 'var(--cp-muted, #8f9bb3)' }}
+                  >
                     &gt; you: {userPrompt}
                   </div>
                 )}
 
-                {/* AI Name tag in Cyberpunk Yellow: > capri */}
-                <div className="shrink-0 text-[12px] font-bold text-[#fcee0a] tracking-wider flex items-center gap-1.5 font-terminal lowercase">
-                  <span>&gt; capri:</span>
+                {/* AI Name tag in Theme Yellow: > capri (or active mod character name) */}
+                <div
+                  className="shrink-0 text-[12px] font-bold tracking-wider flex items-center gap-1.5 font-terminal lowercase"
+                  style={{ color: 'var(--cp-yellow, #fcee0a)' }}
+                >
+                  <span>&gt; {speakerName}:</span>
                   {isExecuting && (
-                    <span className="text-[10px] text-[#00f0ff] animate-pulse font-normal tracking-normal uppercase">
+                    <span
+                      className="text-[10px] animate-pulse font-normal tracking-normal uppercase"
+                      style={{ color: 'var(--cp-cyan, #00f0ff)' }}
+                    >
                       [{localizeLine('Processing', uiLang).toUpperCase()}...]
                     </span>
                   )}
@@ -187,12 +251,17 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
                 {displayText && (
                   <div
                     ref={textScrollRef}
-                    className={`${compact ? 'text-[11px] leading-tight' : 'text-[12px] leading-snug'} text-[#f8fafc] font-normal tracking-wide break-words min-h-0 max-h-[180px] overflow-y-auto overscroll-contain pr-1 capri-bubble-scroll`}
+                    className={`${compact ? 'text-[11px] leading-tight' : 'text-[12px] leading-snug'} font-normal tracking-wide break-words min-h-0 max-h-[180px] overflow-y-auto overscroll-contain pr-1 capri-bubble-scroll`}
+                    style={{ color: 'var(--cp-text, #f8fafc)' }}
                   >
                     {displayText}
                     <span
-                      className="inline-block w-1.5 h-3.5 ml-1 bg-[#00f0ff] align-middle shadow-[0_0_6px_#00f0ff]"
-                      style={{ animation: 'blink-caret 0.9s infinite' }}
+                      className="inline-block w-1.5 h-3.5 ml-1 align-middle"
+                      style={{
+                        backgroundColor: 'var(--cp-cyan, #00f0ff)',
+                        boxShadow: '0 0 6px var(--cp-cyan, #00f0ff)',
+                        animation: 'blink-caret 0.9s infinite'
+                      }}
                     />
                   </div>
                 )}
@@ -205,31 +274,57 @@ export const SpeechBubble: React.FC<SpeechBubbleProps> = ({
         </div>
       </div>
 
-      {/* Speech Bubble Tail: Points UP when bubble is below Capri (gaming mode), or down when above Capri */}
+      {/* Speech Bubble Tail: Points UP when bubble is below companion (gaming mode), or down when above */}
       {tailPosition === 'top' ? (
         <div className="absolute -top-[9px] left-16 w-5 h-3 overflow-visible pointer-events-none z-30">
-          <svg viewBox="0 0 20 12" className="w-full h-full drop-shadow-[0_-2px_4px_rgba(0,240,255,0.5)]">
+          <svg
+            viewBox="0 0 20 12"
+            className="w-full h-full"
+            style={{ filter: 'drop-shadow(0 -2px 4px var(--cp-bubble-glow, rgba(0, 240, 255, 0.5)))' }}
+          >
             <polygon
               points="1,11 6,1 18,11"
-              fill="#080a12"
-              stroke="#00f0ff"
+              style={{
+                fill: 'var(--cp-panel, #080a12)',
+                stroke: 'var(--cp-bubble-border, #00f0ff)'
+              }}
               strokeWidth="2"
               strokeLinejoin="round"
             />
-            <line x1="2" y1="11" x2="17" y2="11" stroke="#080a12" strokeWidth="2.5" />
+            <line
+              x1="2"
+              y1="11"
+              x2="17"
+              y2="11"
+              style={{ stroke: 'var(--cp-panel, #080a12)' }}
+              strokeWidth="2.5"
+            />
           </svg>
         </div>
       ) : (
         <div className="absolute -bottom-[9px] right-24 w-5 h-3 overflow-visible pointer-events-none z-30">
-          <svg viewBox="0 0 20 12" className="w-full h-full drop-shadow-[0_2px_4px_rgba(0,240,255,0.5)]">
+          <svg
+            viewBox="0 0 20 12"
+            className="w-full h-full"
+            style={{ filter: 'drop-shadow(0 2px 4px var(--cp-bubble-glow, rgba(0, 240, 255, 0.5)))' }}
+          >
             <polygon
               points="1,0 6,11 18,0"
-              fill="#080a12"
-              stroke="#00f0ff"
+              style={{
+                fill: 'var(--cp-panel, #080a12)',
+                stroke: 'var(--cp-bubble-border, #00f0ff)'
+              }}
               strokeWidth="2"
               strokeLinejoin="round"
             />
-            <line x1="2" y1="0" x2="17" y2="0" stroke="#080a12" strokeWidth="2.5" />
+            <line
+              x1="2"
+              y1="0"
+              x2="17"
+              y2="0"
+              style={{ stroke: 'var(--cp-panel, #080a12)' }}
+              strokeWidth="2.5"
+            />
           </svg>
         </div>
       )}

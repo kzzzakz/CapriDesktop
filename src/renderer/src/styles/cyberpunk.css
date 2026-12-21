@@ -393,10 +393,10 @@ option:checked {
   left: -3px;
   width: 14px;
   height: 14px;
-  border-top: 3px solid #00f0ff;
-  border-left: 3px solid #00f0ff;
+  border-top: 3px solid var(--cp-bubble-border, #00f0ff);
+  border-left: 3px solid var(--cp-bubble-border, #00f0ff);
   pointer-events: none;
-  filter: drop-shadow(0 0 4px #00f0ff);
+  filter: drop-shadow(0 0 4px var(--cp-bubble-border, #00f0ff));
 }
 
 .hud-bracket-tr {
@@ -405,10 +405,10 @@ option:checked {
   right: -3px;
   width: 14px;
   height: 14px;
-  border-top: 3px solid #00f0ff;
-  border-right: 3px solid #00f0ff;
+  border-top: 3px solid var(--cp-bubble-border, #00f0ff);
+  border-right: 3px solid var(--cp-bubble-border, #00f0ff);
   pointer-events: none;
-  filter: drop-shadow(0 0 4px #00f0ff);
+  filter: drop-shadow(0 0 4px var(--cp-bubble-border, #00f0ff));
 }
 
 .hud-bracket-bl {
@@ -417,10 +417,10 @@ option:checked {
   left: -3px;
   width: 14px;
   height: 14px;
-  border-bottom: 3px solid #00f0ff;
-  border-left: 3px solid #00f0ff;
+  border-bottom: 3px solid var(--cp-bubble-border, #00f0ff);
+  border-left: 3px solid var(--cp-bubble-border, #00f0ff);
   pointer-events: none;
-  filter: drop-shadow(0 0 4px #00f0ff);
+  filter: drop-shadow(0 0 4px var(--cp-bubble-border, #00f0ff));
 }
 
 .hud-bracket-br {
@@ -429,10 +429,10 @@ option:checked {
   right: -3px;
   width: 14px;
   height: 14px;
-  border-bottom: 3px solid #00f0ff;
-  border-right: 3px solid #00f0ff;
+  border-bottom: 3px solid var(--cp-bubble-border, #00f0ff);
+  border-right: 3px solid var(--cp-bubble-border, #00f0ff);
   pointer-events: none;
-  filter: drop-shadow(0 0 4px #00f0ff);
+  filter: drop-shadow(0 0 4px var(--cp-bubble-border, #00f0ff));
 }
 
 /* CRT Scanlines Overlay */
@@ -536,7 +536,7 @@ option:checked {
 
 .capri-bubble-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 240, 255, 0.45) transparent;
+  scrollbar-color: var(--cp-bubble-border-soft, rgba(0, 240, 255, 0.45)) transparent;
 }
 
 .capri-bubble-scroll::-webkit-scrollbar {
@@ -548,10 +548,10 @@ option:checked {
 }
 
 .capri-bubble-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.4);
+  background: var(--cp-bubble-border-soft, rgba(0, 240, 255, 0.4));
   border-radius: 9999px;
 }
 
 .capri-bubble-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.75);
+  background: var(--cp-bubble-border, rgba(0, 240, 255, 0.75));
 }

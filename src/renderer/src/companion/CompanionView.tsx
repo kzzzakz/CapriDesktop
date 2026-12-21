@@ -1113,7 +1113,9 @@ export const CompanionView: React.FC = () => {
       setIsAlwaysListening(true)
       try { localStorage.setItem('capri.alwaysListening', '1') } catch {}
       setSpeech(
-        isEs ? 'Te escucho todo el tiempo, choomba. Decí "Capri" cuando me hables a mí.' : 'Listening. Say "Hey Capri" followed by your request.',
+        isEs
+          ? `Te escucho todo el tiempo, choomba. Decí "${activeCharacterName}" cuando me hables a mí.`
+          : `Listening. Say "Hey ${activeCharacterName}" followed by your request.`,
         3500
       )
     } catch (err) {
@@ -2198,9 +2200,15 @@ export const CompanionView: React.FC = () => {
                       e.preventDefault()
                       handleSendMessage()
                     }}
-                    className="mt-2 pt-2 border-t border-[#00f0ff]/30 flex items-center gap-1.5 font-terminal animate-fade-in"
+                    className="mt-2 pt-2 border-t flex items-center gap-1.5 font-terminal animate-fade-in"
+                    style={{ borderTopColor: 'var(--cp-bubble-border-soft, rgba(0, 240, 255, 0.3))' }}
                   >
-                    <span className="text-xs font-bold text-[#fcee0a] select-none font-terminal">&gt;</span>
+                    <span
+                      className="text-xs font-bold select-none font-terminal"
+                      style={{ color: 'var(--cp-yellow, #fcee0a)' }}
+                    >
+                      &gt;
+                    </span>
 
                     <input
                       ref={promptInputRef}
@@ -2209,7 +2217,7 @@ export const CompanionView: React.FC = () => {
                       onChange={(e) => setInputText(e.target.value)}
                       placeholder={
                         isRecordingVoice
-                          ? localizeLine('Listening... speak to Capri...', currentLang)
+                          ? localizeLine('Listening... speak to Capri...', currentLang).replace(/Capri/g, activeCharacterName)
                           : isProcessingVoice
                           ? localizeLine('Decoding voice...', currentLang)
                           : localizeLine('type command...', currentLang)
@@ -2220,31 +2228,50 @@ export const CompanionView: React.FC = () => {
                           setIsDesktopChatOpen(false)
                         }
                       }}
-                      className="flex-1 bg-black/90 border border-zinc-700 focus:border-[#00f0ff] text-[#f8fafc] text-xs px-2.5 py-1 rounded outline-none select-text shadow-inner transition-colors font-terminal placeholder:text-zinc-600"
+                      className="flex-1 bg-black/90 border border-[var(--cp-border,#3f3f46)] focus:border-[var(--cp-bubble-border,#00f0ff)] text-[var(--cp-text,#f8fafc)] text-xs px-2.5 py-1 rounded outline-none select-text shadow-inner transition-colors font-terminal placeholder:text-zinc-600"
                     />
 
                     <button
                       type="button"
                       onClick={() => openVoiceSettings()}
-                      className="p-1.5 rounded text-xs font-bold transition-all cursor-pointer bg-black/80 hover:bg-cyan-950/60 text-cyan-400 border border-cyan-500/40 hover:border-cyan-400"
+                      className="p-1.5 rounded text-xs font-bold transition-all cursor-pointer bg-black/80 hover:brightness-125 border"
+                      style={{
+                        color: 'var(--cp-cyan, #22d3ee)',
+                        borderColor: 'var(--cp-cyan-border, rgba(6, 182, 212, 0.45))'
+                      }}
                       title="Configurar Voz TTS (Fish Audio / Edge-TTS / ElevenLabs)"
                     >
-                      <Sliders size={13} className="text-cyan-400" />
+                      <Sliders size={13} />
                     </button>
 
                     <button
                       type="button"
                       disabled={isExecuting || isProcessingVoice}
                       onClick={toggleVoiceRecordingSafe}
-                      className={`p-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
+                      className={`p-1.5 rounded text-xs font-bold transition-all cursor-pointer border ${
                         isRecordingVoice
-                          ? 'bg-[#ff003c] text-white animate-pulse'
-                          : 'bg-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-700'
+                          ? 'text-white animate-pulse'
+                          : 'hover:brightness-125'
                       }`}
+                      style={
+                        isRecordingVoice
+                          ? {
+                              backgroundColor: 'var(--cp-red, #ff003c)',
+                              borderColor: 'var(--cp-red, #ff003c)'
+                            }
+                          : {
+                              backgroundColor: 'var(--cp-cyan-soft, rgba(0, 240, 255, 0.1))',
+                              color: 'var(--cp-cyan, #00f0ff)',
+                              borderColor: 'var(--cp-cyan-border, rgba(0, 240, 255, 0.5))'
+                            }
+                      }
                       title={isRecordingVoice ? tr('mic_recording', hotkeyLabels) : tr('mic_talk', hotkeyLabels)}
                     >
                       {isProcessingVoice ? (
-                        <div className="w-3.5 h-3.5 border-2 border-[#00f0ff] border-t-transparent rounded-full animate-spin" />
+                        <div
+                          className="w-3.5 h-3.5 border-2 border-t-transparent rounded-full animate-spin"
+                          style={{ borderColor: 'var(--cp-cyan, #00f0ff)', borderTopColor: 'transparent' }}
+                        />
                       ) : isRecordingVoice ? (
                         <MicOff size={13} />
                       ) : (
@@ -2327,9 +2354,15 @@ export const CompanionView: React.FC = () => {
                       e.preventDefault()
                       handleSendMessage()
                     }}
-                    className="mt-2 pt-2 border-t border-[#00f0ff]/30 flex items-center gap-1.5 font-terminal animate-fade-in"
+                    className="mt-2 pt-2 border-t flex items-center gap-1.5 font-terminal animate-fade-in"
+                    style={{ borderTopColor: 'var(--cp-bubble-border-soft, rgba(0, 240, 255, 0.3))' }}
                   >
-                    <span className="text-xs font-bold text-[#fcee0a] select-none font-terminal">&gt;</span>
+                    <span
+                      className="text-xs font-bold select-none font-terminal"
+                      style={{ color: 'var(--cp-yellow, #fcee0a)' }}
+                    >
+                      &gt;
+                    </span>
 
                     <input
                       ref={promptInputRef}
@@ -2338,7 +2371,7 @@ export const CompanionView: React.FC = () => {
                       onChange={(e) => setInputText(e.target.value)}
                       placeholder={
                         isRecordingVoice
-                          ? localizeLine('Listening... speak to Capri...', currentLang)
+                          ? localizeLine('Listening... speak to Capri...', currentLang).replace(/Capri/g, activeCharacterName)
                           : isProcessingVoice
                           ? localizeLine('Decoding voice...', currentLang)
                           : localizeLine('type command...', currentLang)
@@ -2349,33 +2382,52 @@ export const CompanionView: React.FC = () => {
                           setIsDesktopChatOpen(false)
                         }
                       }}
-                      className="flex-1 bg-black/90 border border-zinc-700 focus:border-[#00f0ff] text-[#f8fafc] text-xs px-2.5 py-1 rounded outline-none select-text shadow-inner transition-colors font-terminal placeholder:text-zinc-600"
+                      className="flex-1 bg-black/90 border border-[var(--cp-border,#3f3f46)] focus:border-[var(--cp-bubble-border,#00f0ff)] text-[var(--cp-text,#f8fafc)] text-xs px-2.5 py-1 rounded outline-none select-text shadow-inner transition-colors font-terminal placeholder:text-zinc-600"
                     />
 
                     <button
                       type="button"
                       onClick={() => openVoiceSettings()}
-                      className="p-1.5 rounded text-xs font-bold transition-all cursor-pointer bg-black/80 hover:bg-cyan-950/60 text-cyan-400 border border-cyan-500/40 hover:border-cyan-400"
+                      className="p-1.5 rounded text-xs font-bold transition-all cursor-pointer bg-black/80 hover:brightness-125 border"
+                      style={{
+                        color: 'var(--cp-cyan, #22d3ee)',
+                        borderColor: 'var(--cp-cyan-border, rgba(6, 182, 212, 0.45))'
+                      }}
                       title="Configurar Voz TTS (Fish Audio / Edge-TTS / ElevenLabs)"
                     >
-                      <Sliders size={13} className="text-cyan-400" />
+                      <Sliders size={13} />
                     </button>
 
                     <button
                       type="button"
                       disabled={isExecuting || isProcessingVoice}
                       onClick={toggleVoiceRecordingSafe}
-                      className={`p-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
+                      className={`p-1.5 rounded text-xs font-bold transition-all cursor-pointer border ${
                         isRecordingVoice
-                          ? 'bg-[#ff003c] text-white animate-pulse shadow-[0_0_12px_#ff003c]'
+                          ? 'text-white animate-pulse'
                           : isProcessingVoice
-                          ? 'bg-zinc-800 text-zinc-400'
-                          : 'bg-[#00f0ff]/10 hover:bg-[#00f0ff]/20 text-[#00f0ff] border border-[#00f0ff]/50'
+                          ? 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                          : 'hover:brightness-125'
                       }`}
+                      style={
+                        isRecordingVoice
+                          ? {
+                              backgroundColor: 'var(--cp-red, #ff003c)',
+                              borderColor: 'var(--cp-red, #ff003c)',
+                              boxShadow: '0 0 12px var(--cp-red, #ff003c)'
+                            }
+                          : isProcessingVoice
+                          ? undefined
+                          : {
+                              backgroundColor: 'var(--cp-cyan-soft, rgba(0, 240, 255, 0.1))',
+                              color: 'var(--cp-cyan, #00f0ff)',
+                              borderColor: 'var(--cp-cyan-border, rgba(0, 240, 255, 0.5))'
+                            }
+                      }
                       title={isRecordingVoice ? tr('mic_recording', hotkeyLabels) : tr('mic_talk', hotkeyLabels)}
                     >
                       {isProcessingVoice ? (
-                        <Loader2 size={13} className="animate-spin text-[#00f0ff]" />
+                        <Loader2 size={13} className="animate-spin" style={{ color: 'var(--cp-cyan, #00f0ff)' }} />
                       ) : isRecordingVoice ? (
                         <MicOff size={13} />
                       ) : (
@@ -2426,13 +2478,17 @@ export const CompanionView: React.FC = () => {
                         }
                       }
                     }}
-                    className="cp-cut cp-font uppercase tracking-wider px-2.5 py-0.5 bg-black/80 hover:bg-black border border-[#5ef6ff]/40 hover:border-[#5ef6ff] rounded-none text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="cp-cut cp-font uppercase tracking-wider px-2.5 py-0.5 hover:brightness-125 border rounded-none text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.8))',
+                      borderColor: 'var(--cp-bubble-border-soft, rgba(94, 246, 255, 0.45))'
+                    }}
                     title={tr('cp_statusTitle')}
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[#00ff66] animate-pulse shadow-[0_0_6px_#00ff66]" />
-                    <span className="font-hud tracking-wide text-white">Capri</span>
+                    <span className="font-hud tracking-wide" style={{ color: 'var(--cp-text, #ffffff)' }}>{activeCharacterName}</span>
                     <span className="text-zinc-500 font-normal">|</span>
-                    <span className="text-[#00f0ff] font-semibold">{companionStatusLabel}</span>
+                    <span className="font-semibold" style={{ color: 'var(--cp-cyan, #00f0ff)' }}>{companionStatusLabel}</span>
                     <span className="text-[9px] text-zinc-400 font-normal opacity-70 ml-0.5">({/Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl'} + {localizeLine('Click', currentLang)})</span>
                   </button>
 
@@ -2442,8 +2498,17 @@ export const CompanionView: React.FC = () => {
                     className={`cp-cut cp-font uppercase tracking-wider px-2 py-0.5 rounded-none text-[10px] font-bold flex items-center gap-1 border transition-all cursor-pointer ${
                       isVoiceMuted
                         ? 'bg-stone-950/90 border-stone-700 text-stone-500 hover:text-stone-300'
-                        : 'bg-black/80 border-[#ff5f57]/70 text-[#ff5f57] hover:text-cp-100'
+                        : 'hover:brightness-125'
                     }`}
+                    style={
+                      isVoiceMuted
+                        ? undefined
+                        : {
+                            backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.8))',
+                            borderColor: 'var(--cp-red-border, rgba(255, 95, 87, 0.7))',
+                            color: 'var(--cp-red, #ff5f57)'
+                          }
+                    }
                     title={isVoiceMuted ? tr('cp_voiceMutedTitle') : tr('cp_voiceOnTitle')}
                   >
                     {isVoiceMuted ? (
@@ -2453,7 +2518,7 @@ export const CompanionView: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        <Volume2 size={11} className="text-[#ff003c] animate-pulse" />
+                        <Volume2 size={11} className="animate-pulse" style={{ color: 'var(--cp-red, #ff003c)' }} />
                         <span>{tr('cp_on')}</span>
                       </>
                     )}
@@ -2472,11 +2537,16 @@ export const CompanionView: React.FC = () => {
                         return next
                       })
                     }}
-                    className="cp-cut cp-font uppercase tracking-wider px-2 py-0.5 rounded-none text-[10px] font-bold flex items-center gap-1 border border-[#5ef6ff]/50 bg-black/80 text-[#5ef6ff] hover:bg-[#5ef6ff]/20 transition-all cursor-pointer "
+                    className="cp-cut cp-font uppercase tracking-wider px-2 py-0.5 rounded-none text-[10px] font-bold flex items-center gap-1 border hover:brightness-125 transition-all cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.8))',
+                      borderColor: 'var(--cp-bubble-border-soft, rgba(94, 246, 255, 0.5))',
+                      color: 'var(--cp-cyan, #5ef6ff)'
+                    }}
                     title="Toggle Voice: Dialogue Blip (@dialogue_blip.wav) vs Original Edge TTS"
                   >
-                    <span className="text-zinc-400 font-normal">{localizeLine('Voice', currentLang).toUpperCase()}:</span>
-                    <span className="text-[#fcee0a] uppercase font-bold">{voiceType}</span>
+                    <span className="font-normal" style={{ color: 'var(--cp-muted, #9ca3af)' }}>{localizeLine('Voice', currentLang).toUpperCase()}:</span>
+                    <span className="uppercase font-bold" style={{ color: 'var(--cp-yellow, #fcee0a)' }}>{voiceType}</span>
                   </button>
 
                 </div>
@@ -2515,13 +2585,17 @@ export const CompanionView: React.FC = () => {
                   }
                 }
               }}
-              className="cp-cut cp-font uppercase tracking-wider px-2.5 py-0.5 bg-black/80 hover:bg-black border border-[#5ef6ff]/40 hover:border-[#5ef6ff] rounded-none text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="cp-cut cp-font uppercase tracking-wider px-2.5 py-0.5 hover:brightness-125 border rounded-none text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              style={{
+                backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.8))',
+                borderColor: 'var(--cp-bubble-border-soft, rgba(94, 246, 255, 0.45))'
+              }}
               title={tr('cp_statusTitle')}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#00ff66] animate-pulse shadow-[0_0_6px_#00ff66]" />
-              <span className="font-hud tracking-wide text-white">Capri</span>
+              <span className="font-hud tracking-wide" style={{ color: 'var(--cp-text, #ffffff)' }}>{activeCharacterName}</span>
               <span className="text-zinc-500 font-normal">|</span>
-              <span className="text-[#00f0ff] font-semibold">{companionStatusLabel}</span>
+              <span className="font-semibold" style={{ color: 'var(--cp-cyan, #00f0ff)' }}>{companionStatusLabel}</span>
               <span className="text-[9px] text-zinc-400 font-normal opacity-70 ml-0.5">({/Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl'} + {localizeLine('Click', currentLang)})</span>
             </button>
 
@@ -2531,8 +2605,17 @@ export const CompanionView: React.FC = () => {
               className={`cp-cut cp-font uppercase tracking-wider px-2 py-0.5 rounded-none text-[10px] font-bold flex items-center gap-1 border transition-all cursor-pointer ${
                 isVoiceMuted
                   ? 'bg-stone-950/90 border-stone-700 text-stone-500 hover:text-stone-300'
-                  : 'bg-black/80 border-[#ff5f57]/70 text-[#ff5f57] hover:text-cp-100'
+                  : 'hover:brightness-125'
               }`}
+              style={
+                isVoiceMuted
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.8))',
+                      borderColor: 'var(--cp-red-border, rgba(255, 95, 87, 0.7))',
+                      color: 'var(--cp-red, #ff5f57)'
+                    }
+              }
               title={isVoiceMuted ? tr('cp_voiceMutedTitle') : tr('cp_voiceOnTitle')}
             >
               {isVoiceMuted ? (
@@ -2542,7 +2625,7 @@ export const CompanionView: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Volume2 size={11} className="text-[#ff003c] animate-pulse" />
+                  <Volume2 size={11} className="animate-pulse" style={{ color: 'var(--cp-red, #ff003c)' }} />
                   <span>{tr('cp_on')}</span>
                 </>
               )}
@@ -2560,11 +2643,16 @@ export const CompanionView: React.FC = () => {
                   return next
                 })
               }}
-              className="cp-cut cp-font uppercase tracking-wider px-2 py-0.5 rounded-none text-[10px] font-bold flex items-center gap-1 border border-[#5ef6ff]/50 bg-black/80 text-[#5ef6ff] hover:bg-[#5ef6ff]/20 transition-all cursor-pointer "
+              className="cp-cut cp-font uppercase tracking-wider px-2 py-0.5 rounded-none text-[10px] font-bold flex items-center gap-1 border hover:brightness-125 transition-all cursor-pointer"
+              style={{
+                backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.8))',
+                borderColor: 'var(--cp-bubble-border-soft, rgba(94, 246, 255, 0.5))',
+                color: 'var(--cp-cyan, #5ef6ff)'
+              }}
               title="Toggle Voice: Dialogue Blip (@dialogue_blip.wav) vs Original Edge TTS"
             >
-              <span className="text-zinc-400 font-normal">{localizeLine('Voice', currentLang).toUpperCase()}:</span>
-              <span className="text-[#fcee0a] uppercase font-bold">{voiceType}</span>
+              <span className="font-normal" style={{ color: 'var(--cp-muted, #9ca3af)' }}>{localizeLine('Voice', currentLang).toUpperCase()}:</span>
+              <span className="uppercase font-bold" style={{ color: 'var(--cp-yellow, #fcee0a)' }}>{voiceType}</span>
             </button>
 
           </div>
@@ -2587,14 +2675,19 @@ export const CompanionView: React.FC = () => {
                 e.stopPropagation()
                 toggleAlwaysListeningRef.current()
               }}
-              className={`cp-cut cp-font uppercase tracking-wider absolute ${/Mac/i.test(navigator.platform) ? 'bottom-1 left-1/2 -translate-x-1/2' : 'top-1 right-3'} z-30 flex items-center gap-1 px-2 py-0.5 bg-black/85 border border-cyan-300/70 text-cyan-300 text-[11px] font-bold cursor-pointer hover:bg-[#1a0d0e]`}
+              className={`cp-cut cp-font uppercase tracking-wider absolute ${/Mac/i.test(navigator.platform) ? 'bottom-1 left-1/2 -translate-x-1/2' : 'top-1 right-3'} z-30 flex items-center gap-1 px-2 py-0.5 border text-[11px] font-bold cursor-pointer hover:brightness-125`}
+              style={{
+                backgroundColor: 'var(--cp-panel-alpha, rgba(0, 0, 0, 0.85))',
+                borderColor: 'var(--cp-cyan-border, rgba(103, 232, 249, 0.7))',
+                color: 'var(--cp-cyan, #67e8f9)'
+              }}
               title={tr('cp_listeningTitle', hotkeyLabels)}
             >
               <span className="relative flex w-1.5 h-1.5">
-                <span className="absolute inline-flex w-full h-full bg-cyan-300 opacity-30" />
-                <span className="relative inline-flex w-1.5 h-1.5 bg-cyan-300" />
+                <span className="absolute inline-flex w-full h-full opacity-30" style={{ backgroundColor: 'var(--cp-cyan, #67e8f9)' }} />
+                <span className="relative inline-flex w-1.5 h-1.5" style={{ backgroundColor: 'var(--cp-cyan, #67e8f9)' }} />
               </span>
-              <Ear size={11} className="text-cyan-300" />
+              <Ear size={11} style={{ color: 'var(--cp-cyan, #67e8f9)' }} />
               <span>{tr('cp_listening')}</span>
             </button>
           )}
@@ -2657,7 +2750,7 @@ export const CompanionView: React.FC = () => {
 
           <button
             onClick={() => { setIsContextMenuOpen(false); toggleAlwaysListeningRef.current() }}
-            className="w-full px-4 py-3 text-left text-cyan-300 hover:bg-white/5"
+            className="w-full px-4 py-3 text-left text-[var(--cp-cyan)] hover:bg-white/5"
           >
             {isAlwaysListening ? 'Stop listening' : `Enable “Hey ${activeCharacterName}”`}
             <span className="block text-[11px] text-stone-500">{/Mac/i.test(navigator.platform) ? 'Shortcut: ⌘⌥L.' : 'Shortcut: →.'} Speech recognition stays on this device.</span>
@@ -2668,12 +2761,12 @@ export const CompanionView: React.FC = () => {
               setIsContextMenuOpen(false)
               void window.api.desktop.openSettings(false)
             }}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[#2a1213] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[var(--cp-surface-hi)] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
           >
-            <Sliders size={13} className="text-cyan-400 shrink-0" />
+            <Sliders size={13} className="text-[var(--cp-cyan)] shrink-0" />
             <div className="flex flex-col">
               <span className="font-bold text-[13px]">{tr('deck_settingsTitle')}</span>
-              <span className="text-[11px] text-stone-500">AI / Capri / Voice / Language</span>
+              <span className="text-[11px] text-stone-500">AI / {activeCharacterName} / Voice / Language</span>
             </div>
           </button>
 
@@ -2682,7 +2775,7 @@ export const CompanionView: React.FC = () => {
               setIsContextMenuOpen(false)
               openVoiceSettings()
             }}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[#2a1213] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[var(--cp-surface-hi)] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
           >
             <Sliders size={13} className="text-cp-500 shrink-0" />
             <div className="flex flex-col">
@@ -2696,7 +2789,7 @@ export const CompanionView: React.FC = () => {
               setIsContextMenuOpen(false)
               if (window.api?.deck) await window.api.deck.show()
             }}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[#2a1213] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[var(--cp-surface-hi)] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
           >
             <Code2 size={13} className="text-cp-500 shrink-0" />
             <div className="flex flex-col">
@@ -2710,7 +2803,7 @@ export const CompanionView: React.FC = () => {
               setIsContextMenuOpen(false)
               toggleVoiceMute()
             }}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[#2a1213] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-none hover:bg-[var(--cp-surface-hi)] text-cp-500 hover:text-white transition-colors text-left cursor-pointer"
           >
             {isVoiceMuted ? (
               <>

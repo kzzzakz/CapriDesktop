@@ -5,6 +5,7 @@ import { useAgentStore, PermissionRequest } from '../stores/useAgentStore'
 import { useCompanionStore } from '../stores/useCompanionStore'
 import { speakDevVoice, speakDevAck } from '../utils/devVoice'
 import { MicButton } from './MicButton'
+import { useActiveMod } from '../utils/modTheme'
 
 interface AgentChatProps {
   transparent?: boolean
@@ -12,6 +13,8 @@ interface AgentChatProps {
 
 export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => {
   const tr = useT()
+  const activeMod = useActiveMod()
+  const speakerName = (activeMod?.characterName || 'Capri').toLowerCase()
   const [promptInput, setPromptInput] = useState('')
   const chatScrollRef = useRef<HTMLDivElement>(null)
 
@@ -206,7 +209,7 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
   return (
     <div
       className={`flex-1 flex flex-col h-full ${
-        transparent ? 'bg-transparent' : 'bg-[#180b0b]/60'
+        transparent ? 'bg-transparent' : 'bg-[var(--cp-bar)]/60'
       } overflow-hidden select-text`}
     >
       {/* Messages Scroll Area */}
@@ -223,12 +226,12 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
                 {isUser ? (
                   <>
                     <span className="text-stone-300 font-semibold">{tr('chat_you')}</span>
-                    <span className="text-cyan-400">&gt;</span>
+                    <span className="text-[var(--cp-cyan)]">&gt;</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-stone-300 font-semibold">capri</span>
-                    <span className="text-cyan-400">&gt;</span>
+                    <span className="text-stone-300 font-semibold">{speakerName}</span>
+                    <span className="text-[var(--cp-cyan)]">&gt;</span>
                   </>
                 )}
                 <span className="text-stone-600">
@@ -244,24 +247,24 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
                 className={`cp-cut max-w-[90%] rounded-none p-3 leading-relaxed whitespace-pre-wrap ${
                   transparent
                     ? isUser
-                      ? 'bg-[#281213]/75 border border-[#55292a]/80 text-stone-100 backdrop-blur-md'
-                      : 'bg-[#140909]/75 border border-[#3b1c1d]/80 text-stone-200 backdrop-blur-md'
+                      ? 'bg-[var(--cp-surface-hi)]/75 border border-[var(--cp-active-border)]/80 text-stone-100 backdrop-blur-md'
+                      : 'bg-[var(--cp-panel)]/75 border border-[var(--cp-active-bg)]/80 text-stone-200 backdrop-blur-md'
                     : isUser
-                    ? 'bg-[#271212] border border-[#411f20] text-stone-100'
-                    : 'bg-[#180b0b] border border-[#311718] text-stone-200'
+                    ? 'bg-[var(--cp-surface-hi)] border border-[var(--cp-active-border)] text-stone-100'
+                    : 'bg-[var(--cp-bar)] border border-[var(--cp-border)] text-stone-200'
                 }`}
               >
                 {msg.content}
 
                 {/* Render Tool Calls in Assistant Message */}
                 {msg.toolCalls && msg.toolCalls.length > 0 && (
-                  <div className="mt-2 space-y-1.5 border-t border-[#311718] pt-2">
+                  <div className="mt-2 space-y-1.5 border-t border-[var(--cp-border)] pt-2">
                     {msg.toolCalls.map((t, idx) => (
                       <div
                         key={idx}
                         className={`${
-                          transparent ? 'bg-[#100707]/80 backdrop-blur-sm' : 'bg-[#100707]'
-                        } border border-[#381a1b] rounded-none p-2 text-[14px]`}
+                          transparent ? 'bg-[var(--cp-panel)]/80 backdrop-blur-sm' : 'bg-[var(--cp-panel)]'
+                        } border border-[var(--cp-active-bg)] rounded-none p-2 text-[14px]`}
                       >
                         <div className="flex items-center justify-between text-[13px] mb-1">
                           <span className="text-stone-300 font-semibold flex items-center gap-1">
@@ -303,19 +306,19 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
         {activeStreamText && (
           <div className="flex flex-col items-start space-y-1">
             <div className="flex items-center gap-1.5 text-[12px] text-stone-400 px-1 cp-mono">
-              <Bot size={11} className="text-cyan-400" />
-              <span>capri &gt; {tr('chat_streaming')}</span>
+              <Bot size={11} className="text-[var(--cp-cyan)]" />
+              <span>{speakerName} &gt; {tr('chat_streaming')}</span>
             </div>
             <div
               className={`cp-cut max-w-[90%] rounded-none p-3 ${
                 transparent
-                  ? 'bg-[#140909]/80 border border-cp-500/50 text-stone-100 backdrop-blur-md'
-                  : 'bg-[#180b0b] border border-[#3c1c1d] text-stone-100'
+                  ? 'bg-[var(--cp-panel)]/80 border border-[var(--cp-red)]/50 text-stone-100 backdrop-blur-md'
+                  : 'bg-[var(--cp-bar)] border border-[var(--cp-active-bg)] text-stone-100'
               } whitespace-pre-wrap leading-relaxed`}
             >
               {activeStreamText}
               <span
-                className="inline-block w-1.5 h-3.5 ml-1 bg-cyan-400 align-middle"
+                className="inline-block w-1.5 h-3.5 ml-1 bg-[var(--cp-cyan)] align-middle"
                 style={{ animation: 'blink-caret 0.8s infinite' }}
               />
             </div>
@@ -361,13 +364,13 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
         onSubmit={handleSend}
         className={`cp-deck-composer p-2.5 ${
           transparent
-            ? 'bg-black/65 border-t border-[#311718]/80 backdrop-blur-md'
-            : 'bg-[#170a0b] border-t border-[#311718]'
+            ? 'bg-black/65 border-t border-[var(--cp-border)]/80 backdrop-blur-md'
+            : 'bg-[var(--cp-bar)] border-t border-[var(--cp-border)]'
         } flex items-center gap-2 cp-mono`}
       >
         <span className="text-cp-400 font-bold text-[14px] select-none pl-1 flex items-center gap-1">
-          <span>capri</span>
-          <span className="text-cyan-400">&gt;</span>
+          <span>{speakerName}</span>
+          <span className="text-[var(--cp-cyan)]">&gt;</span>
         </span>
         <input
           type="text"
@@ -380,8 +383,8 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
           disabled={isRunning}
           className={`flex-1 ${
             transparent
-              ? 'bg-black/55 border-[#3f1e1f]/90 backdrop-blur-sm'
-              : 'bg-[#210f10] border-[#3c1c1d]'
+              ? 'bg-black/55 border-[var(--cp-active-bg)]/90 backdrop-blur-sm'
+              : 'bg-[var(--cp-surface)] border-[var(--cp-active-bg)]'
           } border text-stone-100 text-[14px] px-3 py-2 rounded-none focus:outline-none focus:border-cp-500 transition-colors`}
         />
 
