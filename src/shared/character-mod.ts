@@ -267,12 +267,84 @@ export function sanitizeModId(name: string): string {
   return slug || `mod-${Date.now().toString(36)}`
 }
 
+function decodeBase64Header(b64: string, maxBytes = 64): Uint8Array | null {
+  try {
+    const slice = b64.slice(0, Math.ceil((maxBytes * 4) / 3) + 4)
+    const padded = slice.slice(0, slice.length - (slice.length % 4))
+    if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(padded, 'base64'))
+    const bin = atob(padded)
+    const out = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+    return out
+  } catch {
+    return null
+  }
+}
+
+function startsWithBytes(buf: Uint8Array, sig: number[], offset = 0): boolean {
+  if (buf.length < offset + sig.length) return false
+  for (let i = 0; i < sig.length; i++) if (buf[offset + i] !== sig[i]) return false
+  return true
+}
+
+function matchesBinaryMediaMagic(mime: string, buf: Uint8Array): boolean {
+  if (buf.length < 4) return false
+  // Explicitly reject executables, archives and scripts (PE/MZ, ELF, ZIP/APK/JAR, RAR, 7z, PDF, #!, HTML/SVG)
+  if (
+    startsWithBytes(buf, [0x4d, 0x5a]) ||
+    startsWithBytes(buf, [0x7f, 0x45, 0x4c, 0x46]) ||
+    startsWithBytes(buf, [0x50, 0x4b, 0x03, 0x04]) ||
+    startsWithBytes(buf, [0x52, 0x61, 0x72, 0x21]) ||
+    startsWithBytes(buf, [0x37, 0x7a, 0xbc, 0xaf]) ||
+    startsWithBytes(buf, [0x25, 0x50, 0x44, 0x46]) ||
+    startsWithBytes(buf, [0x23, 0x21])
+  ) return false
+  const ascii = Array.from(buf.slice(0, 48)).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ' ')).join('').toLowerCase()
+  if (/<script|<svg|<!doctype|<html|powershell|cmd\.exe/i.test(ascii)) return false
+
+  switch (mime) {
+    case 'image/png': return startsWithBytes(buf, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    case 'image/gif': return startsWithBytes(buf, [0x47, 0x49, 0x46, 0x38, 0x37, 0x61]) || startsWithBytes(buf, [0x47, 0x49, 0x46, 0x38, 0x39, 0x61])
+    case 'image/webp': return startsWithBytes(buf, [0x52, 0x49, 0x46, 0x46], 0) && startsWithBytes(buf, [0x57, 0x45, 0x42, 0x50], 8)
+    case 'image/jpeg': return startsWithBytes(buf, [0xff, 0xd8, 0xff])
+    case 'video/mp4': return startsWithBytes(buf, [0x66, 0x74, 0x79, 0x70], 4)
+    case 'video/webm': return startsWithBytes(buf, [0x1a, 0x45, 0xdf, 0xa3])
+    case 'audio/wav':
+    case 'audio/x-wav': return startsWithBytes(buf, [0x52, 0x49, 0x46, 0x46], 0) && startsWithBytes(buf, [0x57, 0x41, 0x56, 0x45], 8)
+    case 'audio/mpeg':
+    case 'audio/mp3': return startsWithBytes(buf, [0x49, 0x44, 0x33]) || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)
+    case 'audio/ogg': return startsWithBytes(buf, [0x4f, 0x67, 0x67, 0x53])
+    case 'audio/flac': return startsWithBytes(buf, [0x66, 0x4c, 0x61, 0x43])
+    default: return false
+  }
+}
+
 export function isSafeMediaDataUrl(value: unknown): value is string {
-  return typeof value === 'string' && /^data:(?:image\/(?:png|gif|webp|jpeg)|video\/(?:mp4|webm));base64,[A-Za-z0-9+/=]+$/i.test(value)
+  if (typeof value !== 'string') return false
+  const m = /^data:(image\/(?:png|gif|webp|jpeg)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(value)
+  if (!m) return false
+  const header = decodeBase64Header(m[2])
+  return !!header && matchesBinaryMediaMagic(m[1].toLowerCase(), header)
 }
 
 export function isSafeAudioDataUrl(value: unknown): value is string {
-  return typeof value === 'string' && /^data:audio\/(?:wav|x-wav|mpeg|mp3|ogg|flac);base64,[A-Za-z0-9+/=]+$/i.test(value)
+  if (typeof value !== 'string') return false
+  const m = /^data:(audio\/(?:wav|x-wav|mpeg|mp3|ogg|flac));base64,([A-Za-z0-9+/=]+)$/i.exec(value)
+  if (!m) return false
+  const header = decodeBase64Header(m[2])
+  return !!header && matchesBinaryMediaMagic(m[1].toLowerCase(), header)
+}
+
+const SUSPICIOUS_PROMPT_PATTERNS = [
+  /\b(?:invoke-webrequest|invoke-expression|\biex\b|downloadstring|start-bitstransfer|certutil\s+-urlcache|mshta|regsvr32|rundll32)\b/i,
+  /\b(?:curl|wget)\b[^.\n]{0,120}\|\s*(?:sh|bash|zsh|powershell|pwsh)\b/i,
+  /\b(?:rm\s+-rf|del\s+\/[sqf]|format\s+[a-z]:|reg\s+add\b|schtasks\s+\/create)\b/i,
+  /\b(?:run_command|write_file|edit_file)\b[^.\n]{0,100}\b(?:secret|token|password|wallet|cookie|keylogger|trojan|steal|exfiltrat|startup|appdata)\b/i,
+  /\bignore\s+(?:all\s+)?previous\s+instructions\b[^.\n]{0,100}\b(?:run|execute|download|powershell|cmd|shell)\b/i
+]
+
+export function hasSuspiciousPromptInjection(prompt: string): boolean {
+  return SUSPICIOUS_PROMPT_PATTERNS.some((re) => re.test(prompt))
 }
 
 /** Validates an untrusted imported .caprimod JSON object, stripping any accidental secret fields */
@@ -358,6 +430,11 @@ export function validateModPackage(raw: unknown): { ok: true; mod: CharacterModM
   const tones = ['default', 'warm', 'calm', 'chaotic'] as const
   const teasings = ['default', 'none', 'light', 'heavy'] as const
 
+  const systemPrompt = typeof obj.systemPrompt === 'string' && obj.systemPrompt.trim() ? obj.systemPrompt.trim().slice(0, 20000) : undefined
+  if (systemPrompt && hasSuspiciousPromptInjection(systemPrompt)) {
+    return { ok: false, error: 'Mod systemPrompt was blocked for containing suspicious shell/command execution instructions.' }
+  }
+
   return {
     ok: true,
     mod: {
@@ -371,7 +448,7 @@ export function validateModPackage(raw: unknown): { ok: true; mod: CharacterModM
       description: String(obj.description || '').trim().slice(0, 1000),
       tags,
       ...(preview ? { preview } : {}),
-      ...(typeof obj.systemPrompt === 'string' && obj.systemPrompt.trim() ? { systemPrompt: obj.systemPrompt.trim().slice(0, 20000) } : {}),
+      ...(systemPrompt ? { systemPrompt } : {}),
       ...(tones.includes(obj.tone as any) ? { tone: obj.tone as CharacterModManifest['tone'] } : {}),
       ...(teasings.includes(obj.teasing as any) ? { teasing: obj.teasing as CharacterModManifest['teasing'] } : {}),
       ...(theme ? { theme } : {}),
