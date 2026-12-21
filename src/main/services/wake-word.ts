@@ -1,6 +1,7 @@
 /** Always-listening filter: only utterances that mention Capri (or match a macro) get an answer. */
 
 import { macroService } from './macro-service'
+import { modService } from './mod-service'
 
 export interface WakeCheckResult {
   addressed: boolean
@@ -9,8 +10,20 @@ export interface WakeCheckResult {
   reason: 'wake_word' | 'macro' | 'game' | 'none'
 }
 
-const WAKE_WORD =
+const WAKE_PREFIX = '(?:hey\\s+|hola\\s+|oye\\s+|oi\\s+|ey\\s+|che\\s+|ok\\s+|okay\\s+)?'
+const DEFAULT_WAKE_WORD =
   /\b(?:hey\s+|hola\s+|oye\s+|oi\s+|ey\s+|che\s+|ok\s+|okay\s+)?(?:capri|kapri|capry|kapry|capr[ií]e?|cabri|caprii|capricornio|capricorn|caprice)\b[,.!?:;]*/i
+
+function buildActiveWakeRegex(): RegExp {
+  try {
+    const custom = modService.getActiveWakeWords()
+    if (!custom.length) return DEFAULT_WAKE_WORD
+    const escaped = custom.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+    return new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${WAKE_PREFIX})(?:${escaped}|capri|kapri|capry|cabri)(?![\\p{L}\\p{N}])[,.!?:;]*`, 'iu')
+  } catch {
+    return DEFAULT_WAKE_WORD
+  }
+}
 
 // Things Whisper "hears" in silence/noise
 const HALLUCINATIONS = /^(?:thank you\.?|thanks for watching!?|gracias\.?|subt[ií]tulos.*|subtitles by.*|\.+|you|bye\.?)$/i
@@ -19,14 +32,15 @@ export function checkAddressed(raw: string): WakeCheckResult {
   const text = (raw || '').trim()
   if (!text || HALLUCINATIONS.test(text)) return { addressed: false, text: '', reason: 'none' }
 
-  if (WAKE_WORD.test(text)) {
+  const wakeRe = buildActiveWakeRegex()
+  if (wakeRe.test(text)) {
     const stripped = text
-      .replace(WAKE_WORD, ' ')
+      .replace(wakeRe, ' ')
       .replace(/^[\s,.!?:;-]+/, '')
       .replace(/[\s,;:-]+$/, '')
       .replace(/\s+/g, ' ')
       .trim()
-    // "Capri?" alone still counts: she answers like a friend who heard her name
+    // "Capri?" (or custom character name) alone still counts: answers like a friend who heard their name
     return { addressed: true, text: stripped || text, reason: 'wake_word' }
   }
 

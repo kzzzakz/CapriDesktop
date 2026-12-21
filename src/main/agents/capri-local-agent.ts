@@ -53,6 +53,7 @@ import { CyberpunkGig } from '../services/game/adapters/cyberpunk/gigs'
 import { lolCommentator } from '../services/game/adapters/lol/lol-commentator'
 import { CodingAgent, isCodingRequest } from './coding-agent'
 import { updateService } from '../services/update-service'
+import { modService } from '../services/mod-service'
 import { cleanAppRequest } from '../services/app-finder'
 import { commandInEnglish } from './command-translations'
 import { parseValorantCommand } from '../services/valorant/command-parser'
@@ -430,10 +431,15 @@ export class CapriLocalAgent extends EventEmitter {
       return
     }
 
+    const customNames = modService
+      .getActiveWakeWords()
+      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|')
+    const wakeNamesPattern = customNames ? `capri|companion|${customNames}` : 'capri|companion'
     const norm = originalLower
-      .replace(/^(?:hey\s+|hola\s+)?(?:capri|companion)[,:\s]*/i, '')
+      .replace(new RegExp(`^(?:hey\\s+|hola\\s+|oye\\s+|ey\\s+)?(?:${wakeNamesPattern})[,:\\s]*`, 'iu'), '')
       .replace(/[,:\s]*(?:por\s+favor|porfa|ya|ahora|please|pls)[!.]*$/i, '')
-      .replace(/[,:\s]*(?:capri|companion)[!.]*$/i, '')
+      .replace(new RegExp(`[,:\\s]*(?:${wakeNamesPattern})[!.]*$`, 'iu'), '')
       .replace(/[,:\s]*(?:por\s+favor|porfa|ya|ahora|please|pls)[!.]*$/i, '')
       .replace(/\b(?:newest|nearest|new|near)\s+(?:repair|reaper|ripper|river)\s+(?:dock|doc|dog)s?\b/gi, 'nearest ripperdoc')
       .replace(/\b(?:repair|reaper|ripper|river)\s+(?:dock|doc|dog)s?\b/gi, 'ripperdoc')

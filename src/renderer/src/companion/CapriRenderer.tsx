@@ -3,6 +3,8 @@ import { localizeLine } from '../../../shared/lines'
 import { getLineLanguage } from '../utils/lineLanguage'
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { CompanionEmotionState, useCompanionStore } from '../stores/useCompanionStore'
+import { useActiveMod } from '../utils/modTheme'
+import type { SpriteSlot } from '../../../shared/character-mod'
 import capri2TrimVideo from '../assets/Capri2_Trim.mp4'
 import capriAsustadaVideo from '../assets/capri_asustada.mp4'
 import ojos2Video from '../assets/ojos2.mp4'
@@ -142,6 +144,7 @@ export const CapriRenderer: React.FC<CapriRendererProps> = ({
   isGamingMode = false
 }) => {
   const { renderMode, direction: storeDirection, isCatchGameActive } = useCompanionStore()
+  const activeMod = useActiveMod()
   const direction = overrideDirection || storeDirection
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -265,6 +268,22 @@ export const CapriRenderer: React.FC<CapriRendererProps> = ({
 
   // If thinking or working is requested, map to curious (full-body avatar) so the eye is never shown on desktop
   const effectiveState = (state === 'thinking' || state === 'working') ? 'curious' : state
+  const modSprites = activeMod?.sprites
+  const modSpriteSlot = (effectiveState === 'capri2' ? 'talking' : effectiveState) as SpriteSlot
+  const customModMedia = useMemo(() => {
+    if (!modSprites || !Object.keys(modSprites).length) return null
+    return (
+      modSprites[modSpriteSlot] ||
+      (effectiveState === 'ojos2' ? modSprites.ojos : undefined) ||
+      (effectiveState === 'idle_front' ? modSprites.idle : undefined) ||
+      modSprites.standing ||
+      modSprites.idle ||
+      Object.values(modSprites)[0] ||
+      null
+    )
+  }, [modSprites, modSpriteSlot, effectiveState])
+  const customModIsVideo = !!customModMedia && customModMedia.startsWith('data:video/')
+  const characterDisplayName = activeMod?.characterName || 'Capri'
   const currentFrames = framesByState[effectiveState] || framesByState['idle'] || []
   const currentGif = gifsByState[effectiveState] || gifsByState['idle']
   const currentWebp = webpsByState[effectiveState] || webpsByState['idle']
@@ -544,8 +563,49 @@ export const CapriRenderer: React.FC<CapriRendererProps> = ({
         />
       )}
 
-      {/* Character Video (Capri2 - Trim.mp4) whenever in talking or capri2 state */}
-      {state === 'talking' || state === 'capri2' ? (
+      {/* Custom Character Mod sprite/video takes priority over default Capri assets */}
+      {customModMedia ? (
+        <div
+          className={`relative w-full h-full flex items-center justify-center overflow-visible ${isGamingMode && (state === 'ojos' || state === 'ojos2' || state === 'talking') ? 'aspect-video' : ''}`}
+          style={{
+            transform: (state !== 'talking' && state !== 'capri2' && state !== 'idle_front' && state !== 'closed' && state !== 'ojos' && state !== 'ojos2' && direction === 'right') ? 'scaleX(-1)' : 'scaleX(1)',
+            transition: 'transform 0.15s ease'
+          }}
+        >
+          {customModIsVideo ? (
+            <video
+              key={`mod-video-${effectiveState}-${glitchKey}`}
+              src={customModMedia}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className={`w-full h-full object-contain pointer-events-none select-none rounded-2xl ${isGlitching ? 'capri-silhouette-slice-a' : ''}`}
+              style={{
+                ...stateStyle,
+                animation: isGlitching ? undefined : stateStyle.animation
+              }}
+            />
+          ) : (
+            <img
+              key={`mod-img-${effectiveState}-${glitchKey}`}
+              src={customModMedia}
+              alt={`${characterDisplayName} (${state})`}
+              draggable={false}
+              className={isGlitching ? 'capri-silhouette-slice-a' : ''}
+              style={{
+                ...stateStyle,
+                animation: isGlitching ? undefined : stateStyle.animation,
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                pointerEvents: 'none',
+                userSelect: 'none'
+              }}
+            />
+          )}
+        </div>
+      ) : state === 'talking' || state === 'capri2' ? (
         <div
           className={`relative w-full h-full flex items-center justify-center overflow-visible ${isGamingMode ? 'aspect-video' : ''}`}
           style={{

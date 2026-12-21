@@ -1,0 +1,384 @@
+/**
+ * Capri Character Mods (.caprimod): customizable sprites, character name, wake words,
+ * personality prompt, shareable voice preset (never API keys), and UI theme colors.
+ */
+
+export const MOD_FORMAT_VERSION = 1
+
+export const SPRITE_SLOTS = [
+  'standing',
+  'walking',
+  'talking',
+  'happy',
+  'curious',
+  'idle',
+  'idle_front',
+  'sleep',
+  'asustada',
+  'ojos',
+  'ojos2',
+  'closed'
+] as const
+
+export type SpriteSlot = (typeof SPRITE_SLOTS)[number]
+
+export interface ModThemeColors {
+  primary: string
+  primaryHi: string
+  primaryDim: string
+  accent: string
+  yellow: string
+  bg: string
+  panel: string
+  text: string
+  muted: string
+}
+
+export const DEFAULT_THEME_COLORS: ModThemeColors = {
+  primary: '#ff5f57',
+  primaryHi: '#ff8a7a',
+  primaryDim: '#a8433d',
+  accent: '#5ef6ff',
+  yellow: '#fcee0a',
+  bg: '#0b0708',
+  panel: '#110a0b',
+  text: '#e6d6cb',
+  muted: '#9b8279'
+}
+
+export interface ThemePreset {
+  id: string
+  name: string
+  colors: ModThemeColors
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  { id: 'cyberpunk-red', name: 'Night City Red (Default)', colors: { ...DEFAULT_THEME_COLORS } },
+  {
+    id: 'netrunner-cyan',
+    name: 'Netrunner Cyan',
+    colors: {
+      primary: '#22d3ee',
+      primaryHi: '#67e8f9',
+      primaryDim: '#0e7490',
+      accent: '#f472b6',
+      yellow: '#fde047',
+      bg: '#050b10',
+      panel: '#0a141c',
+      text: '#dbeafe',
+      muted: '#7ea1b5'
+    }
+  },
+  {
+    id: 'neon-violet',
+    name: 'Synthwave Violet',
+    colors: {
+      primary: '#c084fc',
+      primaryHi: '#e9d5ff',
+      primaryDim: '#7e22ce',
+      accent: '#38bdf8',
+      yellow: '#facc15',
+      bg: '#0b0612',
+      panel: '#140c21',
+      text: '#ede9fe',
+      muted: '#9d8cb8'
+    }
+  },
+  {
+    id: 'matrix-emerald',
+    name: 'Emerald ICE',
+    colors: {
+      primary: '#34d399',
+      primaryHi: '#6ee7b7',
+      primaryDim: '#047857',
+      accent: '#22d3ee',
+      yellow: '#bef264',
+      bg: '#050d0a',
+      panel: '#0a1712',
+      text: '#d1fae5',
+      muted: '#7ba696'
+    }
+  },
+  {
+    id: 'sakura-pink',
+    name: 'Sakura Neon',
+    colors: {
+      primary: '#fb7185',
+      primaryHi: '#fda4af',
+      primaryDim: '#be123c',
+      accent: '#67e8f9',
+      yellow: '#fde047',
+      bg: '#12070c',
+      panel: '#1c0c13',
+      text: '#ffe4e6',
+      muted: '#b58495'
+    }
+  },
+  {
+    id: 'solar-gold',
+    name: 'Arasaka Gold',
+    colors: {
+      primary: '#f59e0b',
+      primaryHi: '#fcd34d',
+      primaryDim: '#b45309',
+      accent: '#38bdf8',
+      yellow: '#fef08a',
+      bg: '#0e0a05',
+      panel: '#18120a',
+      text: '#fef3c7',
+      muted: '#b39a6f'
+    }
+  }
+]
+
+/** Shareable voice settings bundled with a character mod (never contains API keys) */
+export interface ModVoicePreset {
+  provider?: 'edge-tts' | 'fish-audio' | 'elevenlabs' | 'qwen3-tts'
+  active_voice?: string
+  voice_es?: string
+  pitch?: string
+  rate?: string
+  synth_preset?: string
+  fish_reference_id?: string
+  elevenlabs_voice_id?: string
+  qwen3_tts?: {
+    mode?: string
+    speaker?: string
+    instruct?: string
+    design_description?: string
+    model_size?: string
+    clone_reference_text?: string
+    /** Optional base64 data URL (audio/wav or audio/mpeg) for Qwen3-TTS voice cloning */
+    clone_reference_audio_data?: string
+  }
+}
+
+export interface CharacterModManifest {
+  formatVersion: number
+  id: string
+  name: string
+  characterName: string
+  wakeWords: string[]
+  author: string
+  version: string
+  description: string
+  tags: string[]
+  /** Preview avatar (relative file on disk, or data URL in exported .caprimod) */
+  preview?: string
+  systemPrompt?: string
+  tone?: 'default' | 'warm' | 'calm' | 'chaotic'
+  teasing?: 'default' | 'none' | 'light' | 'heavy'
+  theme?: Partial<ModThemeColors>
+  voice?: ModVoicePreset
+  /** Map of emotion state -> relative filename on disk or data URL in exported .caprimod */
+  sprites: Partial<Record<SpriteSlot, string>>
+  createdAt: number
+  updatedAt: number
+}
+
+/** Resolved mod sent to the renderer: sprites and preview are ready-to-render data URLs */
+export interface ResolvedCharacterMod extends Omit<CharacterModManifest, 'sprites' | 'preview'> {
+  preview?: string
+  sprites: Partial<Record<SpriteSlot, string>>
+}
+
+export interface CharacterModSummary {
+  id: string
+  name: string
+  characterName: string
+  wakeWords: string[]
+  author: string
+  version: string
+  description: string
+  tags: string[]
+  preview?: string
+  spriteCount: number
+  hasPrompt: boolean
+  hasVoice: boolean
+  hasTheme: boolean
+  theme?: Partial<ModThemeColors>
+  updatedAt: number
+}
+
+export interface ModsStatePayload {
+  activeModId: string | null
+  activeMod: ResolvedCharacterMod | null
+  mods: CharacterModSummary[]
+}
+
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+export function sanitizeHexColor(value: unknown, fallback: string): string {
+  const s = String(value || '').trim()
+  if (!HEX_COLOR.test(s)) return fallback
+  if (s.length === 4) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toLowerCase()
+  }
+  return s.toLowerCase()
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = sanitizeHexColor(hex, DEFAULT_THEME_COLORS.primary).slice(1)
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+export function normalizeTheme(raw?: Partial<ModThemeColors> | null): ModThemeColors {
+  return {
+    primary: sanitizeHexColor(raw?.primary, DEFAULT_THEME_COLORS.primary),
+    primaryHi: sanitizeHexColor(raw?.primaryHi, DEFAULT_THEME_COLORS.primaryHi),
+    primaryDim: sanitizeHexColor(raw?.primaryDim, DEFAULT_THEME_COLORS.primaryDim),
+    accent: sanitizeHexColor(raw?.accent, DEFAULT_THEME_COLORS.accent),
+    yellow: sanitizeHexColor(raw?.yellow, DEFAULT_THEME_COLORS.yellow),
+    bg: sanitizeHexColor(raw?.bg, DEFAULT_THEME_COLORS.bg),
+    panel: sanitizeHexColor(raw?.panel, DEFAULT_THEME_COLORS.panel),
+    text: sanitizeHexColor(raw?.text, DEFAULT_THEME_COLORS.text),
+    muted: sanitizeHexColor(raw?.muted, DEFAULT_THEME_COLORS.muted)
+  }
+}
+
+export function themeToCssVars(raw?: Partial<ModThemeColors> | null): Record<string, string> {
+  const c = normalizeTheme(raw)
+  return {
+    '--cp-red': c.primary,
+    '--cp-red-hi': c.primaryHi,
+    '--cp-red-dim': c.primaryDim,
+    '--cp-red-line': hexToRgba(c.primary, 0.28),
+    '--cp-red-fill': hexToRgba(c.primary, 0.14),
+    '--cp-cyan': c.accent,
+    '--cp-yellow': c.yellow,
+    '--cp-bg': c.bg,
+    '--cp-panel': c.panel,
+    '--cp-text': c.text,
+    '--cp-muted': c.muted
+  }
+}
+
+export function sanitizeModId(name: string): string {
+  const slug = String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+  return slug || `mod-${Date.now().toString(36)}`
+}
+
+export function isSafeMediaDataUrl(value: unknown): value is string {
+  return typeof value === 'string' && /^data:(?:image\/(?:png|gif|webp|jpeg)|video\/(?:mp4|webm));base64,[A-Za-z0-9+/=]+$/i.test(value)
+}
+
+export function isSafeAudioDataUrl(value: unknown): value is string {
+  return typeof value === 'string' && /^data:audio\/(?:wav|x-wav|mpeg|mp3|ogg|flac);base64,[A-Za-z0-9+/=]+$/i.test(value)
+}
+
+/** Validates an untrusted imported .caprimod JSON object, stripping any accidental secret fields */
+export function validateModPackage(raw: unknown): { ok: true; mod: CharacterModManifest } | { ok: false; error: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: 'Invalid mod file: expected a JSON object.' }
+  }
+  const obj = raw as Record<string, unknown>
+  const name = String(obj.name || obj.characterName || '').trim().slice(0, 80)
+  const characterName = String(obj.characterName || name || '').trim().slice(0, 40)
+  if (!name || !characterName) {
+    return { ok: false, error: 'Mod is missing a character or pack name.' }
+  }
+
+  const sprites: Partial<Record<SpriteSlot, string>> = {}
+  if (obj.sprites && typeof obj.sprites === 'object' && !Array.isArray(obj.sprites)) {
+    for (const slot of SPRITE_SLOTS) {
+      const val = (obj.sprites as Record<string, unknown>)[slot]
+      if (isSafeMediaDataUrl(val)) sprites[slot] = val
+    }
+  }
+
+  const preview = isSafeMediaDataUrl(obj.preview) ? obj.preview : sprites.standing || sprites.idle || sprites.happy || Object.values(sprites)[0]
+
+  const wakeWords = Array.isArray(obj.wakeWords)
+    ? obj.wakeWords
+        .map((w) => String(w || '').trim().slice(0, 32))
+        .filter(Boolean)
+        .slice(0, 12)
+    : []
+
+  const tags = Array.isArray(obj.tags)
+    ? obj.tags
+        .map((t) => String(t || '').trim().toLowerCase().slice(0, 24))
+        .filter(Boolean)
+        .slice(0, 8)
+    : []
+
+  let theme: Partial<ModThemeColors> | undefined
+  if (obj.theme && typeof obj.theme === 'object' && !Array.isArray(obj.theme)) {
+    const rawTheme = obj.theme as Partial<ModThemeColors>
+    theme = {}
+    for (const key of Object.keys(DEFAULT_THEME_COLORS) as (keyof ModThemeColors)[]) {
+      const v = rawTheme[key]
+      if (typeof v === 'string' && HEX_COLOR.test(v.trim())) {
+        theme[key] = sanitizeHexColor(v, DEFAULT_THEME_COLORS[key])
+      }
+    }
+    if (!Object.keys(theme).length) theme = undefined
+  }
+
+  // Strictly whitelist voice fields so API keys can NEVER be imported or exported
+  let voice: ModVoicePreset | undefined
+  if (obj.voice && typeof obj.voice === 'object' && !Array.isArray(obj.voice)) {
+    const v = obj.voice as Record<string, unknown>
+    const cleanVoice: ModVoicePreset = {}
+    if (typeof v.provider === 'string' && ['edge-tts', 'fish-audio', 'elevenlabs', 'qwen3-tts'].includes(v.provider)) {
+      cleanVoice.provider = v.provider as ModVoicePreset['provider']
+    }
+    if (typeof v.active_voice === 'string' && v.active_voice.trim()) cleanVoice.active_voice = v.active_voice.trim().slice(0, 120)
+    if (typeof v.voice_es === 'string' && v.voice_es.trim()) cleanVoice.voice_es = v.voice_es.trim().slice(0, 120)
+    if (typeof v.pitch === 'string' && v.pitch.trim()) cleanVoice.pitch = v.pitch.trim().slice(0, 24)
+    if (typeof v.rate === 'string' && v.rate.trim()) cleanVoice.rate = v.rate.trim().slice(0, 24)
+    if (typeof v.synth_preset === 'string' && v.synth_preset.trim()) cleanVoice.synth_preset = v.synth_preset.trim().slice(0, 48)
+    if (typeof v.fish_reference_id === 'string' && v.fish_reference_id.trim()) cleanVoice.fish_reference_id = v.fish_reference_id.trim().slice(0, 120)
+    if (typeof v.elevenlabs_voice_id === 'string' && v.elevenlabs_voice_id.trim()) cleanVoice.elevenlabs_voice_id = v.elevenlabs_voice_id.trim().slice(0, 120)
+    if (v.qwen3_tts && typeof v.qwen3_tts === 'object' && !Array.isArray(v.qwen3_tts)) {
+      const q = v.qwen3_tts as Record<string, unknown>
+      const cq: NonNullable<ModVoicePreset['qwen3_tts']> = {}
+      if (typeof q.mode === 'string' && q.mode.trim()) cq.mode = q.mode.trim().slice(0, 32)
+      if (typeof q.speaker === 'string' && q.speaker.trim()) cq.speaker = q.speaker.trim().slice(0, 64)
+      if (typeof q.instruct === 'string' && q.instruct.trim()) cq.instruct = q.instruct.trim().slice(0, 400)
+      if (typeof q.design_description === 'string' && q.design_description.trim()) cq.design_description = q.design_description.trim().slice(0, 600)
+      if (typeof q.model_size === 'string' && q.model_size.trim()) cq.model_size = q.model_size.trim().slice(0, 16)
+      if (typeof q.clone_reference_text === 'string' && q.clone_reference_text.trim()) cq.clone_reference_text = q.clone_reference_text.trim().slice(0, 600)
+      if (isSafeAudioDataUrl(q.clone_reference_audio_data)) cq.clone_reference_audio_data = q.clone_reference_audio_data
+      if (Object.keys(cq).length) cleanVoice.qwen3_tts = cq
+    }
+    if (Object.keys(cleanVoice).length) voice = cleanVoice
+  }
+
+  const now = Date.now()
+  const tones = ['default', 'warm', 'calm', 'chaotic'] as const
+  const teasings = ['default', 'none', 'light', 'heavy'] as const
+
+  return {
+    ok: true,
+    mod: {
+      formatVersion: MOD_FORMAT_VERSION,
+      id: sanitizeModId(typeof obj.id === 'string' && obj.id.trim() ? obj.id : name),
+      name,
+      characterName,
+      wakeWords,
+      author: String(obj.author || 'Community').trim().slice(0, 60) || 'Community',
+      version: String(obj.version || '1.0.0').trim().slice(0, 24) || '1.0.0',
+      description: String(obj.description || '').trim().slice(0, 1000),
+      tags,
+      ...(preview ? { preview } : {}),
+      ...(typeof obj.systemPrompt === 'string' && obj.systemPrompt.trim() ? { systemPrompt: obj.systemPrompt.trim().slice(0, 20000) } : {}),
+      ...(tones.includes(obj.tone as any) ? { tone: obj.tone as CharacterModManifest['tone'] } : {}),
+      ...(teasings.includes(obj.teasing as any) ? { teasing: obj.teasing as CharacterModManifest['teasing'] } : {}),
+      ...(theme ? { theme } : {}),
+      ...(voice ? { voice } : {}),
+      sprites,
+      createdAt: typeof obj.createdAt === 'number' ? obj.createdAt : now,
+      updatedAt: now
+    }
+  }
+}

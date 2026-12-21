@@ -650,6 +650,24 @@ const api = {
   desktopController: {
     action: (action: string, params?: Record<string, unknown>): Promise<boolean> =>
       ipcRenderer.invoke(IPC_CHANNELS.DESKTOP_CONTROLLER_ACTION, action, params)
+  },
+  mods: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.MODS_LIST),
+    get: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.MODS_GET, id),
+    save: (input: Record<string, unknown>) => ipcRenderer.invoke(IPC_CHANNELS.MODS_SAVE, input),
+    activate: (id: string | null) => ipcRenderer.invoke(IPC_CHANNELS.MODS_ACTIVATE, id),
+    delete: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.MODS_DELETE, id),
+    pickSprite: () => ipcRenderer.invoke(IPC_CHANNELS.MODS_PICK_SPRITE),
+    export: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.MODS_EXPORT, id),
+    import: () => ipcRenderer.invoke(IPC_CHANNELS.MODS_IMPORT),
+    captureVoice: () => ipcRenderer.invoke(IPC_CHANNELS.MODS_CAPTURE_VOICE),
+    onChanged: (callback: (state: any) => void): (() => void) => {
+      const sub = (_e: IpcRendererEvent, state: any): void => callback(state)
+      ipcRenderer.on(IPC_CHANNELS.MODS_CHANGED, sub)
+      return (): void => {
+        ipcRenderer.removeListener(IPC_CHANNELS.MODS_CHANGED, sub)
+      }
+    }
   }
 }
 

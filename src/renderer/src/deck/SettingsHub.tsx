@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { AppWindow, Apple, Archive, CircleHelp, Cpu, Gauge, HandHeart, Heart, Languages, ScrollText, Sliders, Smartphone, Sparkles, Users, X } from 'lucide-react'
+import { AppWindow, Apple, Archive, CircleHelp, Cpu, Gauge, HandHeart, Heart, Languages, Palette, ScrollText, Sliders, Smartphone, Sparkles, Users, X } from 'lucide-react'
 import { AgentSettingsModal } from './AgentSettingsModal'
 import { VoiceSettingsModal } from '../companion/VoiceSettingsModal'
 import { LanguageSettingsModal } from './LanguageSettingsModal'
@@ -12,11 +12,12 @@ import { SupportPanel } from './SupportPanel'
 import { HelpPanel } from './HelpPanel'
 import { BackupPanel } from './BackupPanel'
 import { PhonePanel } from './PhonePanel'
+import { ModsPanel } from './ModsPanel'
 import { MacSettings } from '../components/MacSettings'
 import { BehaviorSettings } from '../companion/BehaviorSettings'
 import { useT, useUiLang } from '../utils/useUiLang'
 
-export type SettingsTab = 'ai' | 'capri' | 'voice' | 'language' | 'apps' | 'benchmark' | 'logs' | 'backup' | 'phone' | 'help' | 'support' | 'supporters' | 'collaborators' | 'mac'
+export type SettingsTab = 'ai' | 'capri' | 'mods' | 'voice' | 'language' | 'apps' | 'benchmark' | 'logs' | 'backup' | 'phone' | 'help' | 'support' | 'supporters' | 'collaborators' | 'mac'
 
 interface SettingsHubProps {
   isOpen: boolean
@@ -44,6 +45,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ isOpen, tab, onTabChan
   const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
     { id: 'ai', label: isEs ? 'IA y modelos' : 'AI & models', icon: <Cpu size={14} /> },
     { id: 'capri', label: 'Capri', icon: <Sparkles size={14} /> },
+    { id: 'mods', label: isEs ? 'Mods' : 'Mods', icon: <Palette size={14} /> },
     { id: 'voice', label: t('deck_voiceConfig'), icon: <Sliders size={14} /> },
     { id: 'language', label: t('deck_language'), icon: <Languages size={14} /> },
     { id: 'apps', label: t('deck_apps'), icon: <AppWindow size={14} /> },
@@ -119,6 +121,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ isOpen, tab, onTabChan
                 </div>
               </div>
             )}
+            {tab === 'mods' && <ModsPanel />}
             {tab === 'voice' && <VoiceSettingsModal isOpen embedded onClose={onClose} />}
             {tab === 'language' && <LanguageSettingsModal isOpen embedded onClose={onClose} />}
             {tab === 'apps' && <AppsModal isOpen embedded onClose={onClose} />}

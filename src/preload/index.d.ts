@@ -13,6 +13,7 @@ import type { QwenTtsConfig } from '../shared/qwen-tts'
 import type { GpuBudget, QwenTtsSize, TtsProviderId } from '../shared/gpu-budget'
 import type { BugReportResult, LogLine } from '../shared/logs'
 import type { BackupResult, ModInstallResult } from '../shared/backup'
+import type { ModVoicePreset, ModsStatePayload, ResolvedCharacterMod } from '../shared/character-mod'
 import type { PhoneLinkStatus } from '../shared/phone-link-status'
 import type { HotkeyAction, HotkeyProblem, Hotkeys } from '../shared/hotkeys'
 import {
@@ -336,6 +337,18 @@ export interface IElectronAPI {
   }
   desktopController: {
     action: (action: string, params?: Record<string, unknown>) => Promise<boolean>
+  }
+  mods: {
+    list: () => Promise<ModsStatePayload>
+    get: (id: string) => Promise<ResolvedCharacterMod | null>
+    save: (input: Record<string, unknown>) => Promise<{ ok: boolean; mod?: ResolvedCharacterMod; state?: ModsStatePayload; error?: string }>
+    activate: (id: string | null) => Promise<ModsStatePayload>
+    delete: (id: string) => Promise<ModsStatePayload>
+    pickSprite: () => Promise<{ canceled: boolean; dataUrl?: string; name?: string; error?: string }>
+    export: (id: string) => Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>
+    import: () => Promise<{ ok: boolean; mod?: ResolvedCharacterMod; state?: ModsStatePayload; canceled?: boolean; error?: string }>
+    captureVoice: () => Promise<ModVoicePreset>
+    onChanged: (callback: (state: ModsStatePayload) => void) => () => void
   }
 }
 

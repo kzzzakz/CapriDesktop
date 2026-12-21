@@ -246,7 +246,19 @@ export const IPC_CHANNELS = {
 
   // Hardware acceleration toggle (transparency fallback for issue #19)
   HW_ACCEL_GET: 'companion:hwAccelGet',
-  HW_ACCEL_SET: 'companion:hwAccelSet'
+  HW_ACCEL_SET: 'companion:hwAccelSet',
+
+  // Character Mods (.caprimod): sprites, character name, voice, personality, UI colors
+  MODS_LIST: 'mods:list',
+  MODS_GET: 'mods:get',
+  MODS_SAVE: 'mods:save',
+  MODS_ACTIVATE: 'mods:activate',
+  MODS_DELETE: 'mods:delete',
+  MODS_PICK_SPRITE: 'mods:pickSprite',
+  MODS_EXPORT: 'mods:export',
+  MODS_IMPORT: 'mods:import',
+  MODS_CAPTURE_VOICE: 'mods:captureVoice',
+  MODS_CHANGED: 'mods:changed'
 } as const
 
 export type CompanionEmotionState =

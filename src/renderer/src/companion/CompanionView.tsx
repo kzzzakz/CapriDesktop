@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { CapriRenderer, playMultiGlitchSound, playPetChirpSound } from './CapriRenderer'
 import { SpeechBubble } from './SpeechBubble'
 import { useT } from '../utils/useUiLang'
+import { useActiveMod } from '../utils/modTheme'
 import { localizeLine } from '../../../shared/lines'
 import { getLineLanguage, setLineLanguage } from '../utils/lineLanguage'
 import { micErrorKind, micErrorLine, openMicrophone } from '../utils/microphone'
@@ -61,6 +62,8 @@ function greetedThisSession(): boolean {
 }
 
 export const CompanionView: React.FC = () => {
+  const activeMod = useActiveMod()
+  const activeCharacterName = activeMod?.characterName || 'Capri'
   const {
     emotion,
     speech,
@@ -2656,7 +2659,7 @@ export const CompanionView: React.FC = () => {
             onClick={() => { setIsContextMenuOpen(false); toggleAlwaysListeningRef.current() }}
             className="w-full px-4 py-3 text-left text-cyan-300 hover:bg-white/5"
           >
-            {isAlwaysListening ? 'Stop listening' : 'Enable “Hey Capri”'}
+            {isAlwaysListening ? 'Stop listening' : `Enable “Hey ${activeCharacterName}”`}
             <span className="block text-[11px] text-stone-500">{/Mac/i.test(navigator.platform) ? 'Shortcut: ⌘⌥L.' : 'Shortcut: →.'} Speech recognition stays on this device.</span>
           </button>
 

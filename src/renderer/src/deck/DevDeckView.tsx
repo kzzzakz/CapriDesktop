@@ -4,6 +4,7 @@ import { CodeEditorView } from './CodeEditorView'
 import { SettingsHub, type SettingsTab } from './SettingsHub'
 import { useCompanionStore } from '../stores/useCompanionStore'
 import { useAgentStore } from '../stores/useAgentStore'
+import { useActiveMod } from '../utils/modTheme'
 import { useT, useUiLang } from '../utils/useUiLang'
 import {
   Minus,
@@ -22,6 +23,8 @@ import {
 type DeckTab = 'chat' | 'editor'
 
 export const DevDeckView: React.FC = () => {
+  const activeMod = useActiveMod()
+  const characterName = activeMod?.characterName || 'Capri'
   const [isMac, setIsMac] = useState(() => /Mac/i.test(navigator.platform))
   useEffect(() => {window.api.platform.status().then(s => setIsMac(s.platform === 'darwin'))}, [])
   const [activeTab, setActiveTab] = useState<DeckTab>('chat')
@@ -124,7 +127,7 @@ export const DevDeckView: React.FC = () => {
               isRunning ? 'bg-yellow-400 animate-ping' : 'bg-cyan-400'
             }`}
           />
-          <span className="cp-title text-[16px] text-cp-500">Capri</span>
+          <span className="cp-title text-[16px] text-cp-500">{characterName}</span>
           <span className="cp-label">// dev</span>
           
           {/* Clickable Project / Repository Selector */}

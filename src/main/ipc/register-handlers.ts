@@ -19,6 +19,7 @@ import { agentManager } from '../agents/agent-manager'
 import { terminalManager } from '../terminal/terminal-manager'
 import { roamingManager } from '../roaming/roaming-manager'
 import { voiceService, needsSpokenTranslator } from '../services/voice-service'
+import { modService, type SaveModInput } from '../services/mod-service'
 import { benchmarkService } from '../services/benchmark-service'
 import type { QwenTtsConfig } from '../../shared/qwen-tts'
 import { voiceDataDir } from '../services/app-paths'
@@ -351,6 +352,17 @@ export function registerIpcHandlers(): void {
     consciousnessService.setDisableHardwareAcceleration(!!disabled)
     return { disabled: !!disabled }
   })
+
+  // Character Mods (.caprimod)
+  ipcMain.handle(IPC_CHANNELS.MODS_LIST, () => modService.listMods())
+  ipcMain.handle(IPC_CHANNELS.MODS_GET, (_event, id: string) => modService.getModDetails(id))
+  ipcMain.handle(IPC_CHANNELS.MODS_SAVE, (_event, input: SaveModInput) => modService.saveCustomMod(input))
+  ipcMain.handle(IPC_CHANNELS.MODS_ACTIVATE, (_event, id: string | null) => modService.activateMod(id))
+  ipcMain.handle(IPC_CHANNELS.MODS_DELETE, (_event, id: string) => modService.deleteMod(id))
+  ipcMain.handle(IPC_CHANNELS.MODS_PICK_SPRITE, () => modService.pickSpriteFile())
+  ipcMain.handle(IPC_CHANNELS.MODS_EXPORT, (_event, id: string) => modService.exportMod(id))
+  ipcMain.handle(IPC_CHANNELS.MODS_IMPORT, () => modService.importModFile())
+  ipcMain.handle(IPC_CHANNELS.MODS_CAPTURE_VOICE, () => modService.captureCurrentVoicePreset())
 
   ipcMain.handle(IPC_CHANNELS.COMPANION_SET_HIT_THROUGH, (_event, ignore: boolean) => {
     windowManager.setCompanionHitThrough(!!ignore)
