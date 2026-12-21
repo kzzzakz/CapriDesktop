@@ -113,21 +113,21 @@ export const DevDeckView: React.FC = () => {
   )
 
   return (
-    <div className={`${isMac ? 'cp-deck-mac ' : ''}cp-vars cp-root w-screen h-screen flex flex-col bg-[#100607] text-stone-200 border border-[#381a1b] overflow-hidden select-none`}>
+    <div className={`${isMac ? 'cp-deck-mac ' : ''}cp-vars cp-root w-screen h-screen flex flex-col bg-[var(--cp-bg)] text-[var(--cp-text)] border border-[var(--cp-border)] overflow-hidden select-none`}>
 
       {/* Top bar */}
       <div
-        className="cp-deck-toolbar h-10 bg-[#170a0b] border-b border-[#311718] flex items-center justify-between px-3 shrink-0"
+        className="cp-deck-toolbar h-10 bg-[var(--cp-bar)] border-b border-[var(--cp-border)] flex items-center justify-between px-3 shrink-0"
         style={{ WebkitAppRegion: 'drag', ...(isMac ? {paddingLeft:90, fontFamily:'-apple-system, BlinkMacSystemFont, sans-serif'} : {}) } as React.CSSProperties}
       >
         {/* Left: App title, status, and Project/Repo selector */}
         <div className="cp-deck-workspace flex items-center gap-2 text-[14px]">
           <span
             className={`w-2 h-2 rounded-none ${
-              isRunning ? 'bg-yellow-400 animate-ping' : 'bg-cyan-400'
+              isRunning ? 'bg-[var(--cp-yellow)] animate-ping' : 'bg-[var(--cp-cyan)]'
             }`}
           />
-          <span className="cp-title text-[16px] text-cp-500">{characterName}</span>
+          <span className="cp-title text-[16px] text-[var(--cp-red)]">{characterName}</span>
           <span className="cp-label">// dev</span>
           
           {/* Clickable Project / Repository Selector */}
@@ -141,21 +141,21 @@ export const DevDeckView: React.FC = () => {
                 }
               }
             }}
-            className="cp-deck-project cp-cut flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-[#271212] hover:bg-[#391b1c] border border-[#472223] text-[13px] text-stone-300 hover:text-white transition-all cursor-pointer group"
+            className="cp-deck-project cp-cut flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-[var(--cp-surface)] hover:bg-[var(--cp-surface-hi)] border border-[var(--cp-border)] text-[13px] text-[var(--cp-text)] hover:text-white transition-all cursor-pointer group"
             title={t('deck_workspaceTitle', { path: projectPath || t('deck_noFolderSel') })}
             style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           >
-            <FolderGit2 size={12} className="text-cyan-400 group-hover:scale-110 transition-transform" />
-            <span className="truncate max-w-[160px] cp-mono text-[12px] text-stone-200">
+            <FolderGit2 size={12} className="text-[var(--cp-cyan)] group-hover:scale-110 transition-transform" />
+            <span className="truncate max-w-[160px] cp-mono text-[12px] text-[var(--cp-text)]">
               {projectPath ? (projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath) : t('deck_selectRepo')}
             </span>
-            <FolderOpen size={10} className="text-cp-400 opacity-70 group-hover:opacity-100" />
+            <FolderOpen size={10} className="text-[var(--cp-red)] opacity-70 group-hover:opacity-100" />
           </button>
         </div>
 
         {/* Center: Developer Mode only has Code Editor and Chat */}
         <div
-          className="cp-deck-tabs flex items-center gap-1 bg-[#210f10] p-0.5 rounded-none border border-[#3c1c1d]"
+          className="cp-deck-tabs flex items-center gap-1 bg-[var(--cp-surface)] p-0.5 rounded-none border border-[var(--cp-border)]"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
           <button
@@ -163,12 +163,12 @@ export const DevDeckView: React.FC = () => {
             aria-pressed={activeTab === 'chat'}
             className={`cp-cut flex items-center gap-1.5 px-3 py-1 rounded-none text-[14px] transition-colors ${
               activeTab === 'chat'
-                ? 'bg-[#3c1c1d] text-white font-semibold border border-[#612f30]'
-                : 'text-stone-400 hover:text-stone-200'
+                ? 'bg-[var(--cp-active-bg)] text-white font-semibold border border-[var(--cp-active-border)]'
+                : 'text-[var(--cp-muted)] hover:text-[var(--cp-text)]'
             }`}
             title={t('deck_tabChatTitle')}
           >
-            <MessageSquare size={13} className={activeTab === 'chat' ? 'text-cp-400' : 'text-stone-400'} />
+            <MessageSquare size={13} className={activeTab === 'chat' ? 'text-[var(--cp-red)]' : 'text-[var(--cp-muted)]'} />
             <span>{t('deck_tabChat')}</span>
           </button>
 
@@ -179,13 +179,13 @@ export const DevDeckView: React.FC = () => {
             }}
             className={`cp-cut flex items-center gap-1.5 px-3 py-1 rounded-none text-[14px] transition-colors ${
               activeTab === 'editor'
-                ? 'bg-[#3c1c1d] text-white font-semibold border border-[#612f30]'
-                : 'text-stone-400 hover:text-stone-200'
+                ? 'bg-[var(--cp-active-bg)] text-white font-semibold border border-[var(--cp-active-border)]'
+                : 'text-[var(--cp-muted)] hover:text-[var(--cp-text)]'
             }`}
             title={t('deck_tabEditor')}
             aria-pressed={activeTab === 'editor'}
           >
-            <Code2 size={13} className={activeTab === 'editor' ? 'text-cyan-400' : 'text-stone-400'} />
+            <Code2 size={13} className={activeTab === 'editor' ? 'text-[var(--cp-cyan)]' : 'text-[var(--cp-muted)]'} />
             <span>{t('deck_tabEditor')}</span>
           </button>
         </div>
@@ -198,21 +198,21 @@ export const DevDeckView: React.FC = () => {
           {/* Local Model Selector */}
           {configLoaded && (
             <div
-              className="cp-deck-model flex items-center gap-1.5 bg-[#210f10] border border-[#3c1c1d] rounded-none px-2 py-0.5 text-[14px] text-stone-300"
+              className="cp-deck-model flex items-center gap-1.5 bg-[var(--cp-surface)] border border-[var(--cp-border)] rounded-none px-2 py-0.5 text-[14px] text-[var(--cp-text)]"
               title={`${cloudModel ? 'Cloud model — change in Settings' : t('deck_modelTitle')} · ${cloudModel || currentModel}`}
               aria-label={`${t('deck_model')}: ${cloudModel || currentModel}`}
             >
-              <Cpu size={12} className="text-cyan-400" />
-              <span className="text-stone-500 text-[12px] uppercase">{t('deck_model')}:</span>
+              <Cpu size={12} className="text-[var(--cp-cyan)]" />
+              <span className="text-[var(--cp-muted)] text-[12px] uppercase">{t('deck_model')}:</span>
               <select
                 value={cloudModel || currentModel}
                 disabled={!!cloudModel}
                 onChange={(e) => handleModelChange(e.target.value)}
-                className="bg-[#210f10] text-stone-100 font-semibold text-[14px] outline-none cursor-pointer max-w-[180px] truncate"
+                className="bg-[var(--cp-surface)] text-[var(--cp-text)] font-semibold text-[14px] outline-none cursor-pointer max-w-[180px] truncate"
                 style={{ colorScheme: 'dark' }}
               >
                 {(cloudModel ? [cloudModel] : modelOptions).map((m) => (
-                  <option key={m} value={m} className="bg-[#170a0b] text-stone-200">
+                  <option key={m} value={m} className="bg-[var(--cp-panel)] text-[var(--cp-text)]">
                     {m}
                   </option>
                 ))}
@@ -224,7 +224,7 @@ export const DevDeckView: React.FC = () => {
           <button
             type="button"
             onClick={() => openSettings('ai')}
-            className="cp-deck-settings flex items-center justify-center bg-[#210f10] border border-[#3c1c1d] rounded-none p-1 text-stone-300 hover:text-stone-100 transition-colors"
+            className="cp-deck-settings flex items-center justify-center bg-[var(--cp-surface)] border border-[var(--cp-border)] rounded-none p-1 text-[var(--cp-text)] hover:text-white transition-colors"
             title={isMac ? `${t('deck_settingsTitle')} (⌘,)` : t('deck_settingsTitle')}
             aria-label={t('deck_settingsTitle')}
           >
@@ -242,13 +242,13 @@ export const DevDeckView: React.FC = () => {
             }}
             className={`cp-cut flex items-center gap-1.5 px-2 py-0.5 rounded-none text-[14px] font-semibold border transition-all cursor-pointer ${
               isWatchingScreen
-                ? 'bg-cyan-950/80 border-cyan-400 text-cyan-300 shadow-[0_0_10px_rgba(0,240,255,0.4)]'
-                : 'border-[#3c1c1d] bg-[#210f10] text-stone-400 hover:text-cyan-300 hover:border-cyan-500/50'
+                ? 'bg-[var(--cp-active-bg)] border-[var(--cp-cyan)] text-[var(--cp-cyan)]'
+                : 'border-[var(--cp-border)] bg-[var(--cp-surface)] text-[var(--cp-muted)] hover:text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)]'
             }`}
             title={isEs ? 'Capri mira tu pantalla completa en vivo y reacciona a juegos o videos' : 'Capri watches your screen live and reacts to games or videos'}
           >
-            <Eye size={12} className={isWatchingScreen ? 'text-cyan-300 animate-pulse' : 'text-cyan-400'} />
-            <span className="text-[12px] uppercase font-bold text-stone-300">
+            <Eye size={12} className={isWatchingScreen ? 'text-[var(--cp-cyan)] animate-pulse' : 'text-[var(--cp-cyan)]'} />
+            <span className="text-[12px] uppercase font-bold text-[var(--cp-text)]">
               {isWatchingScreen ? (isEs ? 'MIRANDO PANTALLA' : 'WATCHING SCREEN') : (isEs ? 'MIRAR PANTALLA' : 'WATCH SCREEN')}
             </span>
           </button>
@@ -260,20 +260,20 @@ export const DevDeckView: React.FC = () => {
             aria-pressed={isDevVoiceEnabled}
             className={`cp-cut flex items-center gap-1.5 px-2 py-0.5 rounded-none text-[14px] font-semibold border transition-all cursor-pointer ${
               isDevVoiceEnabled
-                ? 'bg-[#ff5f57]/20 border-[#ff5f57] text-cp-300'
-                : 'bg-[#210f10] border-[#3c1c1d] text-stone-500 hover:text-stone-300'
+                ? 'bg-[var(--cp-active-bg)] border-[var(--cp-red)] text-[var(--cp-red-hi)]'
+                : 'bg-[var(--cp-surface)] border-[var(--cp-border)] text-[var(--cp-muted)] hover:text-[var(--cp-text)]'
             }`}
             title={isDevVoiceEnabled ? t('deck_voiceOnTitle') : t('deck_voiceOffTitle')}
           >
             {isDevVoiceEnabled ? (
               <>
-                <Volume2 size={12} className="text-[#ff5f57] animate-pulse" />
-                <span className="text-[12px] uppercase font-bold text-cp-200">{t('deck_voiceOn')}</span>
+                <Volume2 size={12} className="text-[var(--cp-red)] animate-pulse" />
+                <span className="text-[12px] uppercase font-bold text-[var(--cp-text)]">{t('deck_voiceOn')}</span>
               </>
             ) : (
               <>
-                <VolumeX size={12} className="text-stone-500" />
-                <span className="text-[12px] uppercase text-stone-500">{t('deck_voiceOff')}</span>
+                <VolumeX size={12} className="text-[var(--cp-muted)]" />
+                <span className="text-[12px] uppercase text-[var(--cp-muted)]">{t('deck_voiceOff')}</span>
               </>
             )}
           </button>

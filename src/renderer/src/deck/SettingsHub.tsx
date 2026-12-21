@@ -78,7 +78,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ isOpen, tab, onTabChan
 
         <div className="flex flex-1 min-h-0">
           {/* The sections, one under the other */}
-          <nav className="w-48 shrink-0 border-r border-[var(--cp-red-line)] bg-[#170a0b] p-2 flex flex-col gap-1 overflow-y-auto" aria-label={isEs ? 'Secciones' : 'Sections'}>
+          <nav className="w-48 shrink-0 border-r border-[var(--cp-red-line)] bg-[var(--cp-bar)] p-2 flex flex-col gap-1 overflow-y-auto" aria-label={isEs ? 'Secciones' : 'Sections'}>
             {tabs.map((item) => (
               <button
                 key={item.id}
@@ -87,11 +87,11 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ isOpen, tab, onTabChan
                 aria-current={tab === item.id ? 'page' : undefined}
                 className={`cp-cut w-full flex items-center gap-2 px-3 py-2 text-left text-[14px] border transition-colors cursor-pointer ${
                   tab === item.id
-                    ? 'bg-[#3c1c1d] border-[#612f30] text-white font-semibold'
-                    : 'border-transparent text-stone-400 hover:text-stone-200 hover:bg-[#210f10]'
+                    ? 'bg-[var(--cp-active-bg)] border-[var(--cp-active-border)] text-white font-semibold'
+                    : 'border-transparent text-[var(--cp-muted)] hover:text-[var(--cp-text)] hover:bg-[var(--cp-surface)]'
                 }`}
               >
-                <span className={tab === item.id ? 'text-cp-400' : 'text-cyan-400'}>{item.icon}</span>
+                <span className={tab === item.id ? 'text-[var(--cp-red)]' : 'text-[var(--cp-cyan)]'}>{item.icon}</span>
                 <span className="truncate">{item.label}</span>
               </button>
             ))}

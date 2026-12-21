@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Check, Download, ExternalLink, Image as ImageIcon, Palette, Plus, RotateCcw, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Check, Download, ExternalLink, Image as ImageIcon, Palette, Pencil, Plus, RotateCcw, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react'
 import {
   DEFAULT_THEME_COLORS,
   SPRITE_SLOTS,
@@ -12,6 +12,35 @@ import {
 } from '../../../shared/character-mod'
 import { applyModThemeColors } from '../utils/modTheme'
 import { useUiLang } from '../utils/useUiLang'
+
+// Original Capri sprites & videos shown as base previews when creating or editing a mod
+import defStanding from '../assets/capri/standing/standing.webp'
+import defWalking from '../assets/capri/walking/walking.webp'
+import defTalking from '../assets/Capri2_Trim.mp4'
+import defHappy from '../assets/capri/happy/happy.webp'
+import defCurious from '../assets/capri/curious/curious.webp'
+import defIdle from '../assets/capri/idle/idle.webp'
+import defIdleFront from '../assets/capri/idle_front/idle_front.webp'
+import defSleep from '../assets/capri/sleep/sleep.webp'
+import defAsustada from '../assets/capri_asustada.mp4'
+import defOjos from '../assets/capri/ojos/ojos.webp'
+import defOjos2 from '../assets/ojos2.mp4'
+import defClosed from '../assets/capri/closed/closed.webp'
+
+const ORIGINAL_SPRITES: Record<SpriteSlot, { src: string; isVideo?: boolean }> = {
+  standing: { src: defStanding },
+  walking: { src: defWalking },
+  talking: { src: defTalking, isVideo: true },
+  happy: { src: defHappy },
+  curious: { src: defCurious },
+  idle: { src: defIdle },
+  idle_front: { src: defIdleFront },
+  sleep: { src: defSleep },
+  asustada: { src: defAsustada, isVideo: true },
+  ojos: { src: defOjos },
+  ojos2: { src: defOjos2, isVideo: true },
+  closed: { src: defClosed }
+}
 
 const SLOT_LABELS: Record<SpriteSlot, { en: string; es: string }> = {
   standing: { en: 'Standing', es: 'Parada' },
@@ -43,6 +72,9 @@ const COLOR_LABELS: { key: keyof ModThemeColors; en: string; es: string }[] = [
 export const ModsPanel: React.FC = () => {
   const isEs = useUiLang() === 'es'
   const [state, setState] = useState<ModsStatePayload>({ activeModId: null, activeMod: null, mods: [] })
+  const activeModRef = useRef(state.activeMod)
+  activeModRef.current = state.activeMod
+
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showStudio, setShowStudio] = useState(false)
   const [status, setStatus] = useState<string>('')
@@ -71,16 +103,26 @@ export const ModsPanel: React.FC = () => {
   useEffect(() => {
     void refresh()
     const unsub = window.api.mods.onChanged((next) => setState(next))
-    return unsub
+    return () => {
+      unsub()
+      // If the user was previewing unsaved theme colors in the studio and switched tabs or closed
+      // Settings, always revert to the actually active mod's theme (or original Capri colors)
+      applyModThemeColors(activeModRef.current?.theme ?? null)
+    }
   }, [])
 
-  const openNewStudio = async () => {
+  const closeStudioAndRevertPreview = () => {
+    setShowStudio(false)
+    applyModThemeColors(activeModRef.current?.theme ?? null)
+  }
+
+  const openNewStudio = async (fromOriginal = false) => {
     setEditingId(null)
-    setName('')
-    setCharacterName('')
-    setWakeWords('')
+    setName(fromOriginal ? 'Capri Custom' : '')
+    setCharacterName(fromOriginal ? 'Capri' : '')
+    setWakeWords(fromOriginal ? 'capri' : '')
     setAuthor('')
-    setDescription('')
+    setDescription(fromOriginal ? (isEs ? 'Versión personalizada basada en Capri original.' : 'Customized version based on original Capri.') : '')
     setTags('character, custom')
     setTheme({ ...DEFAULT_THEME_COLORS })
     setSprites({})
@@ -90,7 +132,7 @@ export const ModsPanel: React.FC = () => {
         window.api.agent.getSystemPrompt(),
         window.api.mods.captureVoice()
       ])
-      setSystemPrompt(promptInfo?.prompt || '')
+      setSystemPrompt(fromOriginal ? promptInfo?.defaultPrompt || promptInfo?.prompt || '' : promptInfo?.prompt || '')
       setTone((promptInfo?.tone as any) || 'default')
       setTeasing((promptInfo?.teasing as any) || 'default')
       setCapturedVoice(voice)
@@ -161,7 +203,11 @@ export const ModsPanel: React.FC = () => {
         setStatus(res.error || (isEs ? 'No se pudo guardar el mod.' : 'Failed to save mod.'))
         return
       }
-      if (res.state) setState(res.state)
+      if (res.state) {
+        setState(res.state)
+        activeModRef.current = res.state.activeMod
+        applyModThemeColors(res.state.activeMod?.theme ?? null)
+      }
       if (andExport) {
         const exp = await window.api.mods.export(res.mod.id)
         if (exp.ok) {
@@ -188,7 +234,11 @@ export const ModsPanel: React.FC = () => {
         setStatus(res.error || (isEs ? 'No se pudo importar el .caprimod.' : 'Could not import .caprimod file.'))
         return
       }
-      if (res.state) setState(res.state)
+      if (res.state) {
+        setState(res.state)
+        activeModRef.current = res.state.activeMod
+        applyModThemeColors(res.state.activeMod?.theme ?? null)
+      }
       setStatus(isEs ? `Mod "${res.mod.name}" importado y activado.` : `Imported and activated "${res.mod.name}".`)
     } finally {
       setBusy(false)
@@ -207,20 +257,24 @@ export const ModsPanel: React.FC = () => {
   const handleActivate = async (id: string | null) => {
     const next = await window.api.mods.activate(id)
     setState(next)
+    activeModRef.current = next.activeMod
+    applyModThemeColors(next.activeMod?.theme ?? null)
     setStatus(
       id
         ? isEs
           ? `Mod activado (${next.activeMod?.characterName || id}).`
           : `Activated mod (${next.activeMod?.characterName || id}).`
         : isEs
-          ? 'Volviste a Capri original.'
-          : 'Restored default Capri.'
+          ? 'Volviste a Capri original (sprites, voz, prompt y colores originales restaurados).'
+          : 'Restored default Capri (original sprites, voice, prompt and colors).'
     )
   }
 
   const handleDelete = async (id: string) => {
     const next = await window.api.mods.delete(id)
     setState(next)
+    activeModRef.current = next.activeMod
+    applyModThemeColors(next.activeMod?.theme ?? null)
     setStatus(isEs ? 'Mod eliminado.' : 'Mod deleted.')
   }
 
@@ -237,6 +291,8 @@ export const ModsPanel: React.FC = () => {
     setStatus(isEs ? `Voz actual capturada (${v.provider || 'edge-tts'}, sin API keys).` : `Captured current voice (${v.provider || 'edge-tts'}, API keys stripped).`)
   }
 
+  const customSpriteCount = Object.keys(sprites).length
+
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--cp-red-line)] shrink-0">
@@ -248,7 +304,7 @@ export const ModsPanel: React.FC = () => {
             href="https://capri-mods-hub.vercel.app"
             target="_blank"
             rel="noreferrer"
-            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[#210f10] border border-[var(--cp-red-line)] text-[13px] text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)] cursor-pointer"
+            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[var(--cp-surface)] border border-[var(--cp-red-line)] text-[13px] text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)] cursor-pointer"
           >
             <ExternalLink size={13} />
             {isEs ? 'Web de Mods' : 'Mods Hub'}
@@ -257,14 +313,14 @@ export const ModsPanel: React.FC = () => {
             type="button"
             disabled={busy}
             onClick={() => void handleImport()}
-            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[#210f10] border border-[var(--cp-red-line)] text-[13px] text-[var(--cp-text)] hover:border-[var(--cp-red)] cursor-pointer"
+            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[var(--cp-surface)] border border-[var(--cp-red-line)] text-[13px] text-[var(--cp-text)] hover:border-[var(--cp-red)] cursor-pointer"
           >
             <Upload size={13} className="text-[var(--cp-cyan)]" />
             {isEs ? 'Importar .caprimod' : 'Import .caprimod'}
           </button>
           <button
             type="button"
-            onClick={() => (showStudio ? setShowStudio(false) : void openNewStudio())}
+            onClick={() => (showStudio ? closeStudioAndRevertPreview() : void openNewStudio(false))}
             className="cp-btn flex items-center gap-1.5 px-3 py-1 text-[12px]"
           >
             <Plus size={13} />
@@ -284,48 +340,70 @@ export const ModsPanel: React.FC = () => {
           <>
             <p className="text-[var(--cp-muted)]">
               {isEs
-                ? 'Cambiá los sprites, el nombre, la voz, la personalidad y los colores de la interfaz para transformar a Capri en cualquier personaje. Podés exportar un archivo .caprimod y compartirlo en la web de mods.'
-                : 'Swap sprites, character name, wake words, voice preset, personality prompt, and UI colors to turn Capri into any character. Export a .caprimod file to share it on the Mods Hub.'}
+                ? 'Cambiá los sprites, el nombre, la voz, la personalidad y los colores de la interfaz para transformar a Capri en cualquier personaje. Podés editar desde Capri Original o importar un .caprimod.'
+                : 'Swap sprites, character name, wake words, voice preset, personality prompt, and UI colors to turn Capri into any character. Edit from Original Capri or import a .caprimod pack.'}
             </p>
 
-            {/* Default Capri card */}
+            {/* Default Capri Original — displayed as a full base mod card with Edit & Restore */}
             <div
-              className={`p-3 border flex items-center justify-between gap-3 ${
+              className={`p-3 border flex items-center gap-3 ${
                 state.activeModId === null
                   ? 'bg-[var(--cp-red-fill)] border-[var(--cp-red)]'
                   : 'bg-black/50 border-stone-800'
               }`}
             >
-              <div>
-                <div className="font-bold text-[15px] text-white flex items-center gap-2">
-                  Capri (Original)
+              <div className="w-14 h-14 bg-black/80 border border-stone-800 shrink-0 flex items-center justify-center overflow-hidden">
+                <img src={defStanding} alt="Capri Original" className="w-full h-full object-contain" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-[15px] text-white">Capri (Original)</span>
+                  <span className="text-[11px] text-[var(--cp-cyan)] font-mono">@Capri</span>
                   {state.activeModId === null && (
-                    <span className="text-[11px] px-1.5 py-0.5 bg-[var(--cp-red)] text-black font-bold uppercase">
+                    <span className="text-[10px] px-1.5 py-0.5 bg-[var(--cp-red)] text-black font-bold uppercase">
                       {isEs ? 'Activo' : 'Active'}
                     </span>
                   )}
                 </div>
-                <p className="text-[12px] text-[var(--cp-muted)]">
-                  {isEs ? 'Sprites originales, tema Night City Red y personalidad de Proyecto Capricornio.' : 'Original sprites, Night City Red theme and Project Capricorn persona.'}
+                <p className="text-[12px] text-[var(--cp-muted)] truncate">
+                  {isEs ? 'Base oficial: sprites originales, tema Night City Red y personalidad de Proyecto Capricornio.' : 'Official base: original sprites, Night City Red theme and Project Capricorn persona.'}
                 </p>
+                <div className="flex items-center gap-2 mt-1 text-[11px] text-stone-400 flex-wrap">
+                  <span>12 sprites</span>
+                  <span>• Prompt</span>
+                  <span>• {isEs ? 'Voz' : 'Voice'}</span>
+                  <span>• {isEs ? 'Tema' : 'Theme'}</span>
+                  <span className="inline-block w-3 h-3 rounded-full border border-white/30" style={{ background: DEFAULT_THEME_COLORS.primary }} />
+                  <span className="inline-block w-3 h-3 rounded-full border border-white/30" style={{ background: DEFAULT_THEME_COLORS.accent }} />
+                </div>
               </div>
-              {state.activeModId !== null && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {state.activeModId !== null && (
+                  <button
+                    type="button"
+                    onClick={() => void handleActivate(null)}
+                    className="cp-btn px-2.5 py-1 text-[11px] flex items-center gap-1"
+                  >
+                    <RotateCcw size={12} /> {isEs ? 'Usar original' : 'Use original'}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => void handleActivate(null)}
-                  className="cp-cut flex items-center gap-1.5 px-3 py-1.5 bg-black border border-stone-700 hover:border-[var(--cp-red)] text-[12px] cursor-pointer"
+                  onClick={() => void openNewStudio(true)}
+                  className="px-2.5 py-1 bg-black border border-stone-700 hover:border-[var(--cp-cyan)] text-[var(--cp-text)] text-[11px] flex items-center gap-1 cursor-pointer"
+                  title={isEs ? 'Crear un mod personalizado a partir de Capri original' : 'Create a customized mod starting from original Capri'}
                 >
-                  <RotateCcw size={12} /> {isEs ? 'Restaurar' : 'Restore'}
+                  <Pencil size={11} /> {isEs ? 'Editar' : 'Edit'}
                 </button>
-              )}
+              </div>
             </div>
 
-            {/* Installed Mods */}
+            {/* Installed Custom Mods */}
             {state.mods.length === 0 ? (
               <div className="p-6 border border-dashed border-stone-800 text-center text-[var(--cp-muted)] space-y-2">
-                <p>{isEs ? 'Todavía no tenés mods instalados.' : 'No character mods installed yet.'}</p>
+                <p>{isEs ? 'Todavía no creaste ni importaste mods personalizados.' : 'No custom character mods installed yet.'}</p>
                 <p className="text-[12px]">
-                  {isEs ? 'Creá uno nuevo o importá un archivo .caprimod descargado de la comunidad.' : 'Create one from scratch or import a .caprimod file downloaded from the community.'}
+                  {isEs ? 'Hacé clic en "Editar" en Capri (Original), "Crear Mod" o importá un .caprimod de la Web de Mods.' : 'Click "Edit" on Capri (Original), "Create Mod", or import a .caprimod from the Mods Hub.'}
                 </p>
               </div>
             ) : (
@@ -347,7 +425,7 @@ export const ModsPanel: React.FC = () => {
                             <img src={m.preview} alt={m.name} className="w-full h-full object-contain" />
                           )
                         ) : (
-                          <Sparkles size={20} className="text-stone-600" />
+                          <img src={defStanding} alt={m.name} className="w-full h-full object-contain opacity-75" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -364,7 +442,7 @@ export const ModsPanel: React.FC = () => {
                           {m.description || (isEs ? `Por ${m.author}` : `By ${m.author}`)}
                         </p>
                         <div className="flex items-center gap-2 mt-1 text-[11px] text-stone-400 flex-wrap">
-                          <span>{m.spriteCount} sprites</span>
+                          <span>{m.spriteCount > 0 ? `${m.spriteCount} custom sprites` : isEs ? 'Sprites originales' : 'Original sprites'}</span>
                           {m.hasPrompt && <span>• Prompt</span>}
                           {m.hasVoice && <span>• {isEs ? 'Voz' : 'Voice'}</span>}
                           {m.hasTheme && <span>• {isEs ? 'Tema' : 'Theme'}</span>}
@@ -419,8 +497,20 @@ export const ModsPanel: React.FC = () => {
         ) : (
           /* Mod Creator / Editor Studio */
           <div className="space-y-4">
+            <div className="p-2.5 bg-[var(--cp-surface)] border border-[var(--cp-red-line)] flex items-center justify-between gap-2 text-[12px]">
+              <span className="text-[var(--cp-text)]">
+                {editingId
+                  ? isEs
+                    ? `Editando mod "${name || editingId}" — los cambios de color se previsualizan en vivo; tocá Guardar para aplicarlos.`
+                    : `Editing "${name || editingId}" — color changes preview live; click Save to keep them.`
+                  : isEs
+                    ? 'Creando un nuevo mod sobre la base de Capri Original — tocá Guardar para agregarlo a tu lista o Cancelar para volver.'
+                    : 'Creating a new mod based on Original Capri — click Save to add it to your list or Cancel to revert.'}
+              </span>
+            </div>
+
             {/* Basic identity */}
-            <div className="p-3 bg-black/60 border border-stone-800 space-y-3">
+            <div className="p-3 bg-black/60 border border-[var(--cp-border)] space-y-3">
               <div className="font-bold text-[14px] text-[var(--cp-red)]">
                 1. {isEs ? 'Identidad del personaje' : 'Character Identity'}
               </div>
@@ -477,10 +567,10 @@ export const ModsPanel: React.FC = () => {
             </div>
 
             {/* Theme colors */}
-            <div className="p-3 bg-black/60 border border-stone-800 space-y-3">
+            <div className="p-3 bg-black/60 border border-[var(--cp-border)] space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[14px] text-[var(--cp-red)] flex items-center gap-1.5">
-                  <Palette size={14} /> 2. {isEs ? 'Colores de la interfaz' : 'Interface Theme Colors'}
+                  <Palette size={14} /> 2. {isEs ? 'Colores de la interfaz (base: Capri Original)' : 'Interface Theme Colors (base: Original Capri)'}
                 </span>
                 <button
                   type="button"
@@ -489,9 +579,9 @@ export const ModsPanel: React.FC = () => {
                     setTheme(def)
                     applyModThemeColors(def)
                   }}
-                  className="text-[11px] text-stone-400 hover:text-white cursor-pointer"
+                  className="text-[11px] text-[var(--cp-cyan)] hover:text-white flex items-center gap-1 cursor-pointer"
                 >
-                  {isEs ? 'Restablecer colores' : 'Reset colors'}
+                  <RotateCcw size={11} /> {isEs ? 'Restablecer colores originales' : 'Reset original colors'}
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -526,46 +616,65 @@ export const ModsPanel: React.FC = () => {
               </div>
             </div>
 
-            {/* Sprites */}
-            <div className="p-3 bg-black/60 border border-stone-800 space-y-3">
-              <div className="font-bold text-[14px] text-[var(--cp-red)] flex items-center gap-1.5">
-                <ImageIcon size={14} /> 3. {isEs ? 'Sprites y animaciones (PNG, GIF, WebP o MP4)' : 'Sprites & Animations (PNG, GIF, WebP or MP4)'}
+            {/* Sprites — every slot previews original Capri so the user sees exactly what they replace */}
+            <div className="p-3 bg-black/60 border border-[var(--cp-border)] space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="font-bold text-[14px] text-[var(--cp-red)] flex items-center gap-1.5">
+                  <ImageIcon size={14} /> 3. {isEs ? 'Sprites y animaciones (PNG, GIF, WebP o MP4)' : 'Sprites & Animations (PNG, GIF, WebP or MP4)'}
+                </span>
+                <span className="text-[11px] font-mono text-[var(--cp-cyan)]">
+                  {customSpriteCount}/{SPRITE_SLOTS.length} {isEs ? 'reemplazados' : 'customized'}
+                </span>
               </div>
               <p className="text-[12px] text-[var(--cp-muted)]">
                 {isEs
-                  ? 'No hace falta subir todos: los estados vacíos usan automáticamente el sprite de "Parada" o "Idle" del mod.'
-                  : 'You do not need to upload every slot: empty states automatically fall back to your Standing or Idle sprite.'}
+                  ? 'Cada casilla muestra el sprite original de Capri como referencia. Reemplazá los que quieras; los que no toques usarán tu sprite de "Parada" (si subiste alguno) o el original.'
+                  : 'Each slot shows Capri’s original sprite as reference. Swap whichever ones you want; untouched slots fall back to your Standing sprite (if set) or original Capri.'}
               </p>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {SPRITE_SLOTS.map((slot) => {
-                  const src = sprites[slot]
+                  const customSrc = sprites[slot]
+                  const fallback = ORIGINAL_SPRITES[slot]
+                  const displaySrc = customSrc || fallback.src
+                  const isVideo = customSrc ? customSrc.startsWith('data:video/') : !!fallback.isVideo
                   return (
-                    <div key={slot} className="p-2 bg-black/70 border border-stone-800 flex flex-col items-center gap-1.5">
-                      <span className="text-[11px] text-stone-300 font-semibold truncate w-full text-center">
-                        {isEs ? SLOT_LABELS[slot].es : SLOT_LABELS[slot].en}
-                      </span>
-                      <div className="w-16 h-16 bg-black border border-stone-800 flex items-center justify-center overflow-hidden">
-                        {src ? (
-                          src.startsWith('data:video/') ? (
-                            <video src={src} muted autoPlay loop playsInline className="w-full h-full object-contain" />
-                          ) : (
-                            <img src={src} alt={slot} className="w-full h-full object-contain" />
-                          )
+                    <div
+                      key={slot}
+                      className={`p-2 bg-black/70 border flex flex-col items-center gap-1.5 ${
+                        customSrc ? 'border-[var(--cp-cyan)]' : 'border-stone-800'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full gap-1">
+                        <span className="text-[11px] text-stone-200 font-semibold truncate">
+                          {isEs ? SLOT_LABELS[slot].es : SLOT_LABELS[slot].en}
+                        </span>
+                        <span
+                          className={`text-[9px] px-1 py-0.2 font-mono uppercase shrink-0 ${
+                            customSrc ? 'bg-[var(--cp-cyan)] text-black font-bold' : 'bg-stone-800 text-stone-400'
+                          }`}
+                        >
+                          {customSrc ? 'CUSTOM' : 'ORIG'}
+                        </span>
+                      </div>
+                      <div className="w-20 h-20 bg-black border border-stone-800 flex items-center justify-center overflow-hidden">
+                        {isVideo ? (
+                          <video src={displaySrc} muted autoPlay loop playsInline className="w-full h-full object-contain" />
                         ) : (
-                          <span className="text-[10px] text-stone-600 font-mono">{slot}</span>
+                          <img src={displaySrc} alt={slot} className="w-full h-full object-contain" />
                         )}
                       </div>
                       <div className="flex items-center gap-1 w-full">
                         <button
                           type="button"
                           onClick={() => void handlePickSprite(slot)}
-                          className="flex-1 py-0.5 bg-[#210f10] border border-stone-700 hover:border-[var(--cp-cyan)] text-[11px] cursor-pointer"
+                          className="flex-1 py-0.5 bg-[var(--cp-surface)] border border-[var(--cp-border)] hover:border-[var(--cp-cyan)] text-[11px] cursor-pointer"
                         >
-                          {src ? (isEs ? 'Cambiar' : 'Swap') : isEs ? 'Elegir' : 'Pick'}
+                          {customSrc ? (isEs ? 'Cambiar' : 'Swap') : isEs ? 'Reemplazar' : 'Replace'}
                         </button>
-                        {src && (
+                        {customSrc && (
                           <button
                             type="button"
+                            title={isEs ? 'Volver al sprite original' : 'Revert to original sprite'}
                             onClick={() =>
                               setSprites((prev) => {
                                 const next = { ...prev }
@@ -575,7 +684,7 @@ export const ModsPanel: React.FC = () => {
                             }
                             className="px-1.5 py-0.5 bg-black border border-stone-700 hover:border-red-500 text-red-400 text-[11px] cursor-pointer"
                           >
-                            ×
+                            ↺
                           </button>
                         )}
                       </div>
@@ -586,7 +695,7 @@ export const ModsPanel: React.FC = () => {
             </div>
 
             {/* Personality & Voice */}
-            <div className="p-3 bg-black/60 border border-stone-800 space-y-3">
+            <div className="p-3 bg-black/60 border border-[var(--cp-border)] space-y-3">
               <div className="font-bold text-[14px] text-[var(--cp-red)] flex items-center gap-1.5">
                 <Volume2 size={14} /> 4. {isEs ? 'Personalidad y Voz del personaje' : 'Character Personality & Voice'}
               </div>
@@ -624,10 +733,7 @@ export const ModsPanel: React.FC = () => {
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  setShowStudio(false)
-                  applyModThemeColors(state.activeMod?.theme)
-                }}
+                onClick={closeStudioAndRevertPreview}
                 className="px-3 py-1.5 bg-black border border-stone-700 text-stone-300 hover:text-white cursor-pointer"
               >
                 {isEs ? 'Cancelar' : 'Cancel'}
@@ -636,7 +742,7 @@ export const ModsPanel: React.FC = () => {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSave(false)}
-                className="cp-cut px-4 py-1.5 bg-[#210f10] border border-[var(--cp-cyan)] text-[var(--cp-cyan)] font-bold cursor-pointer"
+                className="cp-cut px-4 py-1.5 bg-[var(--cp-surface)] border border-[var(--cp-cyan)] text-[var(--cp-cyan)] font-bold cursor-pointer"
               >
                 {isEs ? 'Guardar y Activar' : 'Save & Activate'}
               </button>

@@ -46,9 +46,9 @@ export const BugReportButton: React.FC<{ compact?: boolean }> = ({ compact }) =>
         onClick={() => void copy()}
         disabled={state === 'busy'}
         title={t('logs_bugHelp')}
-        className={`cp-cut flex items-center gap-2 px-3 py-2 text-[13px] border border-[#612f30] bg-[#3c1c1d] text-white hover:bg-[#4a2223] cursor-pointer disabled:opacity-50 disabled:cursor-wait ${compact ? 'w-full' : ''}`}
+        className={`cp-cut flex items-center gap-2 px-3 py-2 text-[13px] border border-[var(--cp-active-border)] bg-[var(--cp-active-bg)] text-white hover:bg-[var(--cp-surface-hi)] cursor-pointer disabled:opacity-50 disabled:cursor-wait ${compact ? 'w-full' : ''}`}
       >
-        {state === 'done' ? <Check size={13} className="text-cyan-400" /> : <Bug size={13} />} {t('logs_bugReport')}
+        {state === 'done' ? <Check size={13} className="text-[var(--cp-cyan)]" /> : <Bug size={13} className="text-[var(--cp-red)]" />} {t('logs_bugReport')}
       </button>
       {state !== 'idle' && state !== 'busy' && (
         <span className={`text-[12px] ${state === 'failed' ? 'text-[var(--cp-red-hi)]' : 'text-cyan-300/90'} ${compact ? 'block px-1' : ''}`}>{note}</span>

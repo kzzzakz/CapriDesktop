@@ -7,6 +7,12 @@
   --cp-red-dim: #a8433d;
   --cp-red-line: rgba(255, 95, 87, 0.28);
   --cp-red-fill: #251011;
+  --cp-bar: #170a0b;
+  --cp-surface: #210f10;
+  --cp-surface-hi: #2a1213;
+  --cp-active-bg: #3c1c1d;
+  --cp-active-border: #612f30;
+  --cp-border: #311718;
   --cp-cyan: #5ef6ff;
   --cp-yellow: #fcee0a;
   --cp-bg: #0b0708;
@@ -237,15 +243,15 @@
   font-weight: 600;
 }
 .cp-vars select {
-  background-color: #110a0b !important;
+  background-color: var(--cp-panel) !important;
   color: var(--cp-text) !important;
 }
 .cp-vars select option {
-  background-color: #110a0b;
+  background-color: var(--cp-panel);
   color: var(--cp-text);
 }
 .cp-vars .cyber-input {
-  background-color: #110a0b !important;
+  background-color: var(--cp-panel) !important;
   color: var(--cp-text) !important;
   border: 1px solid var(--cp-red-line) !important;
   border-radius: 0;
@@ -258,7 +264,7 @@
 .cp-vars .cyber-btn {
   --c: 7px;
   clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
-  background: #1c0e0f;
+  background: var(--cp-surface);
   border: 1px solid var(--cp-red-line);
   border-radius: 0;
   color: var(--cp-red);
@@ -267,7 +273,7 @@
 }
 .cp-vars .terminal-btn:hover:not(:disabled),
 .cp-vars .cyber-btn:hover:not(:disabled) {
-  background: #2a1213;
+  background: var(--cp-surface-hi);
   border-color: var(--cp-red);
   color: var(--cp-red-hi);
 }

@@ -225,6 +225,18 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+/** Opaque linear blend between two hex colors (needed so chamfered .cp-frame::after hides ::before) */
+export function blendHex(baseHex: string, tintHex: string, ratio: number): string {
+  const a = sanitizeHexColor(baseHex, DEFAULT_THEME_COLORS.bg).slice(1)
+  const b = sanitizeHexColor(tintHex, DEFAULT_THEME_COLORS.primary).slice(1)
+  const t = Math.max(0, Math.min(1, ratio))
+  const mix = (i: number) =>
+    Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${mix(0)}${mix(2)}${mix(4)}`
+}
+
 export function normalizeTheme(raw?: Partial<ModThemeColors> | null): ModThemeColors {
   return {
     primary: sanitizeHexColor(raw?.primary, DEFAULT_THEME_COLORS.primary),
@@ -246,7 +258,13 @@ export function themeToCssVars(raw?: Partial<ModThemeColors> | null): Record<str
     '--cp-red-hi': c.primaryHi,
     '--cp-red-dim': c.primaryDim,
     '--cp-red-line': hexToRgba(c.primary, 0.28),
-    '--cp-red-fill': hexToRgba(c.primary, 0.14),
+    '--cp-red-fill': blendHex(c.panel, c.primary, 0.16),
+    '--cp-bar': blendHex(c.bg, c.primary, 0.06),
+    '--cp-surface': blendHex(c.bg, c.primary, 0.1),
+    '--cp-surface-hi': blendHex(c.bg, c.primary, 0.18),
+    '--cp-active-bg': blendHex(c.bg, c.primary, 0.22),
+    '--cp-active-border': blendHex(c.bg, c.primary, 0.42),
+    '--cp-border': blendHex(c.bg, c.primary, 0.18),
     '--cp-cyan': c.accent,
     '--cp-yellow': c.yellow,
     '--cp-bg': c.bg,
