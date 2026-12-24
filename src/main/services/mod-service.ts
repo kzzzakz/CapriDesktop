@@ -23,6 +23,7 @@ import {
   type SpriteSlot
 } from '../../shared/character-mod'
 import { getSystemPromptInfo, resetSystemPrompt, setPersonaStyle, setSystemPrompt } from './system-prompt-store'
+import type { QwenTtsConfig } from '../../shared/qwen-tts'
 import { voiceService } from './voice-service'
 import { voiceDataDir } from './app-paths'
 import { windowManager } from '../windows/window-manager'
@@ -40,8 +41,12 @@ interface ModsIndex {
     tone?: string
     teasing?: string
     voice?: ModVoicePreset
+    /** The user's own cloned voice stays a path here instead of audio inside the index */
+    voiceClone?: VoiceClone
   }
 }
+
+type VoiceClone = Pick<QwenTtsConfig, 'clone_ref_audio' | 'clone_ref_text' | 'clone_xvector_only'>
 
 export interface SaveModInput {
   id?: string
@@ -176,17 +181,31 @@ class ModService {
         instruct: q.instruct,
         design_description: q.design_description,
         model_size: q.model_size,
-        clone_reference_text: q.clone_reference_text
+        clone_xvector_only: q.clone_xvector_only
       }
-      if (q.clone_reference_audio && typeof q.clone_reference_audio === 'string' && fs.existsSync(q.clone_reference_audio)) {
-        const stat = fs.statSync(q.clone_reference_audio)
+      if (q.mode === 'clone' && q.clone_ref_audio && typeof q.clone_ref_audio === 'string' && fs.existsSync(q.clone_ref_audio)) {
+        const stat = fs.statSync(q.clone_ref_audio)
         if (stat.size <= 8 * 1024 * 1024) {
-          const dataUrl = fileToDataUrl(q.clone_reference_audio)
-          if (dataUrl) cq.clone_reference_audio_data = dataUrl
+          const dataUrl = fileToDataUrl(q.clone_ref_audio)
+          if (dataUrl) {
+            cq.clone_reference_audio_data = dataUrl
+            cq.clone_reference_text = q.clone_ref_text
+          }
         }
       }
       preset.qwen3_tts = cq
     }
+    return preset
+  }
+
+  private currentVoiceClone(): VoiceClone {
+    const q = voiceService.getConfig()?.qwen3_tts || {}
+    return { clone_ref_audio: q.clone_ref_audio || '', clone_ref_text: q.clone_ref_text || '', clone_xvector_only: !!q.clone_xvector_only }
+  }
+
+  private captureDefaultVoice(): ModVoicePreset {
+    const preset = this.captureCurrentVoicePreset()
+    delete preset.qwen3_tts?.clone_reference_audio_data
     return preset
   }
 
@@ -207,17 +226,19 @@ class ModService {
       next.elevenlabs = { ...(next.elevenlabs || {}), voice_id: preset.elevenlabs_voice_id }
     }
     if (preset.qwen3_tts) {
-      const q = { ...(next.qwen3_tts || {}), ...preset.qwen3_tts }
-      delete (q as any).clone_reference_audio_data
-      if (preset.qwen3_tts.clone_reference_audio_data && isSafeAudioDataUrl(preset.qwen3_tts.clone_reference_audio_data)) {
-        const parsed = parseDataUrl(preset.qwen3_tts.clone_reference_audio_data)
+      const { clone_reference_audio_data: cloneAudio, clone_reference_text: cloneText, clone_xvector_only: xvectorOnly, ...shared } = preset.qwen3_tts
+      const q = { ...(next.qwen3_tts || {}), ...shared }
+      if (cloneAudio && isSafeAudioDataUrl(cloneAudio)) {
+        const parsed = parseDataUrl(cloneAudio)
         if (parsed) {
           const ext = MIME_TO_EXT[parsed.mime] || 'wav'
           const cloneDir = path.join(voiceDataDir(), 'clone')
           fs.mkdirSync(cloneDir, { recursive: true })
           const refPath = path.join(cloneDir, `mod_ref_${modFolder ? path.basename(modFolder) : 'custom'}.${ext}`)
           fs.writeFileSync(refPath, parsed.buffer)
-          q.clone_reference_audio = refPath
+          q.clone_ref_audio = refPath
+          q.clone_ref_text = cloneText || ''
+          q.clone_xvector_only = !!xvectorOnly
         }
       }
       next.qwen3_tts = q
@@ -435,7 +456,13 @@ class ModService {
     if (!changedBy || changedBy.tone || changedBy.teasing) {
       setPersonaStyle({ tone: backup.tone || 'default', teasing: backup.teasing || 'default' })
     }
-    if (backup.voice && (!changedBy || changedBy.voice)) this.applyVoicePreset(backup.voice)
+    if (backup.voice && (!changedBy || changedBy.voice)) {
+      this.applyVoicePreset(backup.voice)
+      if (backup.voiceClone) {
+        const cfg = voiceService.getConfig() || {}
+        voiceService.setConfig({ ...cfg, qwen3_tts: { ...(cfg.qwen3_tts || {}), ...backup.voiceClone } })
+      }
+    }
   }
 
   /** `replaced` is the active mod as it was before an edit overwrote it on disk */
@@ -463,9 +490,11 @@ class ModService {
         prompt: promptInfo.isCustom ? promptInfo.prompt : undefined,
         tone: promptInfo.tone,
         teasing: promptInfo.teasing,
-        voice: this.captureCurrentVoicePreset()
+        voice: this.captureDefaultVoice()
       }
     }
+    // Backups made by 2.0.0 have no clone, and its mods never changed it
+    if (defaultBackup) defaultBackup.voiceClone ??= this.currentVoiceClone()
 
     if (index.activeModId && defaultBackup) {
       const previous = index.activeModId === id && replaced ? replaced : this.readManifest(index.activeModId)
