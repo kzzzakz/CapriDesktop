@@ -1,6 +1,6 @@
 import { assetPath } from '../services/app-paths'
 import { isMac } from '../services/platform'
-import { BrowserWindow, app, screen } from 'electron'
+import { BrowserWindow, app, screen, shell } from 'electron'
 import { join } from 'path'
 import { windowManager } from './window-manager'
 
@@ -35,6 +35,12 @@ export function createDeckWindow(): BrowserWindow {
   })
 
   if (isMac) deckWindow.on('minimize',()=>windowManager.hideDeck())
+
+  // Open external links in the user's default browser instead of spawning a blank Electron popup
+  deckWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
 
   // Hash route for dev deck view
   const devUrl = process.env['ELECTRON_RENDERER_URL']

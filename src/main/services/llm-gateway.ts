@@ -550,7 +550,16 @@ export function cloudErrorCode(err: unknown): LlmErrorCode {
 /** What actually went wrong, short enough for a bubble and with anything that looks like a key removed */
 export function cloudErrorDetail(err: unknown): string {
   const cause = (err as { cause?: { message?: string } })?.cause?.message
-  return String(cause || (err as Error)?.message || err)
+  let raw = String(cause || (err as Error)?.message || err)
+  const httpJson = raw.match(/^(HTTP \d{3}):\s*(\{[\s\S]*\})\s*$/)
+  if (httpJson) {
+    try {
+      const parsed = JSON.parse(httpJson[2]) as { error?: { message?: unknown } | string; message?: unknown }
+      const msg = typeof parsed.error === 'string' ? parsed.error : parsed.error?.message ?? parsed.message
+      if (typeof msg === 'string' && msg.trim()) raw = `${httpJson[1]}: ${msg}`
+    } catch {}
+  }
+  return raw
     .replace(/\b(?:sk|gsk|xai|key|AIza|nvapi)[-_A-Za-z0-9]{12,}/g, '***')
     .replace(/\s+/g, ' ')
     .trim()

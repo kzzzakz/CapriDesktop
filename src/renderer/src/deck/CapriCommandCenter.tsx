@@ -123,14 +123,18 @@ export const CapriCommandCenter: React.FC = () => {
             <button
               onClick={resetChat}
               disabled={isRunning}
-              className="flex items-center gap-1 bg-[var(--cp-surface)]/80 border border-[var(--cp-active-bg)] rounded-none px-1.5 py-0.5 text-stone-300 hover:text-white hover:border-[var(--cp-red)]/50 disabled:opacity-40 cursor-pointer"
+              className="flex items-center gap-1 border border-[var(--cp-active-bg)] rounded-none px-1.5 py-0.5 text-stone-300 hover:text-white hover:border-[var(--cp-red)] disabled:opacity-40 cursor-pointer"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--cp-surface) 80%, transparent)' }}
               title={t('cc_newChatTitle')}
             >
               <MessageSquarePlus size={11} />
               <span className="text-[11px]">{t('cc_newChat')}</span>
             </button>
             {/* Opacity Control for terminal transparency */}
-            <div className="flex items-center gap-1 bg-[var(--cp-surface)]/80 border border-[var(--cp-active-bg)] rounded-none px-1.5 py-0.5">
+            <div
+              className="flex items-center gap-1 border border-[var(--cp-active-bg)] rounded-none px-1.5 py-0.5"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--cp-surface) 80%, transparent)' }}
+            >
               <Sliders size={10} className="text-stone-400" />
               <span className="text-stone-500 text-[11px]">{t('cc_backdrop')}:</span>
               <button
@@ -174,7 +178,10 @@ export const CapriCommandCenter: React.FC = () => {
         </div>
 
         {/* Live Speech / Subtitle Line */}
-        <div className="bg-black/40 border-b border-[var(--cp-border)]/70 px-3 py-1 flex items-center justify-between text-[14px] backdrop-blur-sm shrink-0">
+        <div
+          className="bg-black/40 border-b px-3 py-1 flex items-center justify-between text-[14px] backdrop-blur-sm shrink-0"
+          style={{ borderBottomColor: 'color-mix(in srgb, var(--cp-border) 70%, transparent)' }}
+        >
           <div className="flex items-center gap-2 text-stone-300 truncate max-w-[80%]">
             <span className="text-cp-400 font-bold text-[14px]">&gt;</span>
             <span className="text-[13px] truncate">

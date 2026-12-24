@@ -526,7 +526,7 @@ export const VoiceSettingsModal: React.FC<VoiceSettingsModalProps> = ({ isOpen, 
                         {v.label} ({v.id})
                       </option>
                     ))}
-                    <option value={elVoiceId}>ID Personalizada: {elVoiceId}</option>
+                    <option value={elVoiceId}>{t('vs_customId')}: {elVoiceId}</option>
                   </select>
 
                   <input
@@ -631,7 +631,7 @@ export const VoiceSettingsModal: React.FC<VoiceSettingsModalProps> = ({ isOpen, 
                   </button>
                 </div>
                 <span className="text-[12px] text-stone-500 mt-1 block">
-                  Seguridad: La API Key se almacena localmente de forma segura y nunca se comparte en Git.
+                  {t('vs_apiKeyLocal')}
                 </span>
               </div>
 

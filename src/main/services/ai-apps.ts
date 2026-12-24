@@ -206,7 +206,7 @@ function jsonIn(text: string): string {
 function errorCode(message: string): LlmErrorCode {
   if (/not logged|log ?in|sign ?in|auth|oauth|credential|unauthori[sz]ed|401|403/i.test(message)) return 'auth'
   if (/rate.?limit|quota|usage.?limit|too many requests|429|credits/i.test(message)) return 'quota'
-  if (/model.*(?:invalid|not found|unavailable|not supported|does not exist|unknown)|unknown model/i.test(message)) return 'model'
+  if (/model.*(?:invalid|not found|unavailable|not supported|does not exist|unknown|not recognized)|(?:unknown|invalid)\s+model/i.test(message)) return 'model'
   if (/network|connect|timeout|timed out|fetch failed|ENOTFOUND|ECONN/i.test(message)) return 'network'
   return 'other'
 }
@@ -470,6 +470,7 @@ class AppSession {
   readonly dir: string
   dead = false
   closedIntentionally = false
+  startError: Error | null = null
   busy = false
   turns = 0
   lastUsed = Date.now()
@@ -525,6 +526,7 @@ class AppSession {
     console.log(`[AiApps] ${AI_APP_NAMES[app]} session opened${model ? ` (${model})` : ''}`)
     if (app === 'antigravity') {
       this.ready = this.startAcp().catch((err) => {
+        this.startError = err as Error
         console.warn('[AiApps] Antigravity session could not start:', (err as Error)?.message)
         this.close()
       })
@@ -630,7 +632,7 @@ class AppSession {
       this.ready = null
       await ready
     }
-    if (this.dead) throw new AiAppError('Session closed.', 'other')
+    if (this.dead) throw this.startError || new AiAppError('Session closed.', 'other')
     this.turns++
     this.stderr = ''
     const timer = setTimeout(() => this.close(), REPLY_TIMEOUT_MS)
@@ -686,8 +688,8 @@ function openSession(app: SessionApp, model: string, command: Command): AppSessi
   return session
 }
 
-/** A model without its thinking level: "gemini-3.8-flash-medium" and "-low" are the same model */
-const modelFamily = (model: string): string => model.replace(/-(?:high|medium|low)$/i, '')
+/** A model without its thinking level: "gemini-4-neon-medium" and "-low" are the same model */
+const modelFamily = (model: string): string => model.replace(/-(?:xhigh|high|medium|low)$/i, '')
 
 /** Sessions of another app or another model go; the same model on another thinking level stays for the quick answers */
 function dropOtherBrains(app: SessionApp, model: string): void {
@@ -702,7 +704,7 @@ const quickModels = new Map<string, string>()
  * 5-10s on "medium" and 3-4s on "low", and reads just as well.
  */
 async function quickModelOf(id: AiAppId, model: string, command: Command): Promise<string> {
-  if (id !== 'antigravity' || !/-(?:high|medium)$/i.test(model)) return model
+  if (id !== 'antigravity' || !/-(?:xhigh|high|medium)$/i.test(model)) return model
   const known = quickModels.get(model)
   if (known) return known
   const low = `${modelFamily(model)}-low`
@@ -733,8 +735,8 @@ function giveBack(session: AppSession, command: Command): void {
   session.lastUsed = Date.now()
   if (session.dead || session.turns >= SESSION_MAX_TURNS) {
     dropSession(session)
-    // Its replacement starts now, while she talks, so the next question doesn't wait for it
-    if (!sessions.some((s) => !s.dead && s.app === session.app && s.model === session.model)) openSession(session.app, session.model, command)
+    // If startup itself failed (e.g. unknown model or auth error), do not respawn a doomed session
+    if (!session.startError && !sessions.some((s) => !s.dead && s.app === session.app && s.model === session.model)) openSession(session.app, session.model, command)
   }
 }
 

@@ -306,11 +306,14 @@ export const LlmProviderForm = forwardRef<LlmProviderFormHandle, { onProviderCha
                     {(apps.find((a) => a.id === appId)?.models.length ?? 0) > 0 ? (
                       <select value={appModel} onChange={(e) => setAppModel(e.target.value)} className={`${field} cursor-pointer`} style={{ colorScheme: 'dark' }}>
                         <option value="">{t('llm_appDefault')}</option>
-                        {Array.from(new Set([...(appModel ? [appModel] : []), ...(apps.find((a) => a.id === appId)?.models ?? [])])).map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
+                        {(() => {
+                          const available = apps.find((a) => a.id === appId)?.models ?? []
+                          return Array.from(new Set([...(appModel ? [appModel] : []), ...available])).map((m) => (
+                            <option key={m} value={m}>
+                              {available.includes(m) ? m : `${m} (${t('llm_appModelUnavailable')})`}
+                            </option>
+                          ))
+                        })()}
                       </select>
                     ) : (
                       <input value={appModel} onChange={(e) => setAppModel(e.target.value)} spellCheck={false} placeholder={t('llm_appDefault')} className={`${field} cp-mono`} />

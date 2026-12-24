@@ -208,9 +208,8 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
 
   return (
     <div
-      className={`flex-1 flex flex-col h-full ${
-        transparent ? 'bg-transparent' : 'bg-[var(--cp-bar)]/60'
-      } overflow-hidden select-text`}
+      className="flex-1 flex flex-col h-full overflow-hidden select-text"
+      style={{ backgroundColor: transparent ? 'transparent' : 'color-mix(in srgb, var(--cp-bar) 60%, transparent)' }}
     >
       {/* Messages Scroll Area */}
       <div ref={chatScrollRef} className="cp-deck-messages flex-1 p-3 overflow-y-auto space-y-3 cp-mono text-[14px]">
@@ -244,15 +243,24 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
 
               {/* Message Bubble (Minimalist Terminal Style) */}
               <div
-                className={`cp-cut max-w-[90%] rounded-none p-3 leading-relaxed whitespace-pre-wrap ${
+                className={`cp-cut max-w-[90%] rounded-none p-3 leading-relaxed whitespace-pre-wrap border ${
+                  transparent ? 'backdrop-blur-md' : ''
+                } ${isUser ? 'text-stone-100' : 'text-stone-200'}`}
+                style={
                   transparent
                     ? isUser
-                      ? 'bg-[var(--cp-surface-hi)]/75 border border-[var(--cp-active-border)]/80 text-stone-100 backdrop-blur-md'
-                      : 'bg-[var(--cp-panel)]/75 border border-[var(--cp-active-bg)]/80 text-stone-200 backdrop-blur-md'
+                      ? {
+                          backgroundColor: 'color-mix(in srgb, var(--cp-surface-hi) 75%, transparent)',
+                          borderColor: 'color-mix(in srgb, var(--cp-active-border) 80%, transparent)'
+                        }
+                      : {
+                          backgroundColor: 'color-mix(in srgb, var(--cp-panel) 75%, transparent)',
+                          borderColor: 'color-mix(in srgb, var(--cp-active-bg) 80%, transparent)'
+                        }
                     : isUser
-                    ? 'bg-[var(--cp-surface-hi)] border border-[var(--cp-active-border)] text-stone-100'
-                    : 'bg-[var(--cp-bar)] border border-[var(--cp-border)] text-stone-200'
-                }`}
+                    ? { backgroundColor: 'var(--cp-surface-hi)', borderColor: 'var(--cp-active-border)' }
+                    : { backgroundColor: 'var(--cp-bar)', borderColor: 'var(--cp-border)' }
+                }
               >
                 {msg.content}
 
@@ -263,8 +271,13 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
                       <div
                         key={idx}
                         className={`${
-                          transparent ? 'bg-[var(--cp-panel)]/80 backdrop-blur-sm' : 'bg-[var(--cp-panel)]'
+                          transparent ? 'backdrop-blur-sm' : ''
                         } border border-[var(--cp-active-bg)] rounded-none p-2 text-[14px]`}
+                        style={{
+                          backgroundColor: transparent
+                            ? 'color-mix(in srgb, var(--cp-panel) 80%, transparent)'
+                            : 'var(--cp-panel)'
+                        }}
                       >
                         <div className="flex items-center justify-between text-[13px] mb-1">
                           <span className="text-stone-300 font-semibold flex items-center gap-1">
@@ -310,11 +323,17 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
               <span>{speakerName} &gt; {tr('chat_streaming')}</span>
             </div>
             <div
-              className={`cp-cut max-w-[90%] rounded-none p-3 ${
+              className={`cp-cut max-w-[90%] rounded-none p-3 border text-stone-100 whitespace-pre-wrap leading-relaxed ${
+                transparent ? 'backdrop-blur-md' : ''
+              }`}
+              style={
                 transparent
-                  ? 'bg-[var(--cp-panel)]/80 border border-[var(--cp-red)]/50 text-stone-100 backdrop-blur-md'
-                  : 'bg-[var(--cp-bar)] border border-[var(--cp-active-bg)] text-stone-100'
-              } whitespace-pre-wrap leading-relaxed`}
+                  ? {
+                      backgroundColor: 'color-mix(in srgb, var(--cp-panel) 80%, transparent)',
+                      borderColor: 'color-mix(in srgb, var(--cp-red) 50%, transparent)'
+                    }
+                  : { backgroundColor: 'var(--cp-bar)', borderColor: 'var(--cp-active-bg)' }
+              }
             >
               {activeStreamText}
               <span
@@ -362,11 +381,14 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
       {/* Terminal CLI Prompt Input Bar */}
       <form
         onSubmit={handleSend}
-        className={`cp-deck-composer p-2.5 ${
-          transparent
-            ? 'bg-black/65 border-t border-[var(--cp-border)]/80 backdrop-blur-md'
-            : 'bg-[var(--cp-bar)] border-t border-[var(--cp-border)]'
+        className={`cp-deck-composer p-2.5 border-t ${
+          transparent ? 'bg-black/65 backdrop-blur-md' : 'bg-[var(--cp-bar)]'
         } flex items-center gap-2 cp-mono`}
+        style={{
+          borderTopColor: transparent
+            ? 'color-mix(in srgb, var(--cp-border) 80%, transparent)'
+            : 'var(--cp-border)'
+        }}
       >
         <span className="text-cp-400 font-bold text-[14px] select-none pl-1 flex items-center gap-1">
           <span>{speakerName}</span>
@@ -382,10 +404,13 @@ export const AgentChat: React.FC<AgentChatProps> = ({ transparent = false }) => 
           }
           disabled={isRunning}
           className={`flex-1 ${
-            transparent
-              ? 'bg-black/55 border-[var(--cp-active-bg)]/90 backdrop-blur-sm'
-              : 'bg-[var(--cp-surface)] border-[var(--cp-active-bg)]'
+            transparent ? 'bg-black/55 backdrop-blur-sm' : 'bg-[var(--cp-surface)]'
           } border text-stone-100 text-[14px] px-3 py-2 rounded-none focus:outline-none focus:border-cp-500 transition-colors`}
+          style={{
+            borderColor: transparent
+              ? 'color-mix(in srgb, var(--cp-active-bg) 90%, transparent)'
+              : 'var(--cp-active-bg)'
+          }}
         />
 
         {/* Always mounted: unmounting it when a task started threw away a recording in progress */}

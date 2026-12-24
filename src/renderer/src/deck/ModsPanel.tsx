@@ -27,6 +27,8 @@ import defOjos from '../assets/capri/ojos/ojos.webp'
 import defOjos2 from '../assets/ojos2.mp4'
 import defClosed from '../assets/capri/closed/closed.webp'
 
+const MODS_HUB_URL = 'https://capri-mods-hub.vercel.app'
+
 const ORIGINAL_SPRITES: Record<SpriteSlot, { src: string; isVideo?: boolean }> = {
   standing: { src: defStanding },
   walking: { src: defWalking },
@@ -300,15 +302,15 @@ export const ModsPanel: React.FC = () => {
           <Sparkles size={16} /> {isEs ? 'Mods y Personajes' : 'Character Mods'}
         </span>
         <div className="flex items-center gap-2">
-          <a
-            href="https://capri-mods-hub.vercel.app"
-            target="_blank"
-            rel="noreferrer"
-            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[var(--cp-surface)] border border-[var(--cp-red-line)] text-[13px] text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)] cursor-pointer"
+          <button
+            type="button"
+            onClick={() => void window.api.game.openExternal(MODS_HUB_URL)}
+            title={MODS_HUB_URL}
+            className="cp-cut flex items-center gap-1.5 px-3 py-1 bg-[var(--cp-surface)] border border-[var(--cp-cyan)] text-[13px] text-[var(--cp-cyan)] hover:bg-[var(--cp-active-bg)] hover:text-white cursor-pointer transition-colors"
           >
             <ExternalLink size={13} />
-            {isEs ? 'Web de Mods' : 'Mods Hub'}
-          </a>
+            {isEs ? 'Descargar Mods' : 'Download Mods'}
+          </button>
           <button
             type="button"
             disabled={busy}
@@ -400,11 +402,21 @@ export const ModsPanel: React.FC = () => {
 
             {/* Installed Custom Mods */}
             {state.mods.length === 0 ? (
-              <div className="p-6 border border-dashed border-stone-800 text-center text-[var(--cp-muted)] space-y-2">
+              <div className="p-6 border border-dashed border-stone-800 text-center text-[var(--cp-muted)] space-y-3">
                 <p>{isEs ? 'Todavía no creaste ni importaste mods personalizados.' : 'No custom character mods installed yet.'}</p>
                 <p className="text-[12px]">
-                  {isEs ? 'Hacé clic en "Editar" en Capri (Original), "Crear Mod" o importá un .caprimod de la Web de Mods.' : 'Click "Edit" on Capri (Original), "Create Mod", or import a .caprimod from the Mods Hub.'}
+                  {isEs ? 'Hacé clic en "Editar" en Capri (Original), "Crear Mod" o descargá un .caprimod desde la página de mods.' : 'Click "Edit" on Capri (Original), "Create Mod", or download a .caprimod from the Mods Hub.'}
                 </p>
+                <div className="pt-1 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => void window.api.game.openExternal(MODS_HUB_URL)}
+                    className="cp-cut inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[var(--cp-surface)] border border-[var(--cp-cyan)] text-[12px] text-[var(--cp-cyan)] hover:bg-[var(--cp-active-bg)] hover:text-white cursor-pointer transition-colors"
+                  >
+                    <ExternalLink size={13} />
+                    {isEs ? 'Ir a la página de descarga de mods' : 'Open Mods Download Page'}
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3">

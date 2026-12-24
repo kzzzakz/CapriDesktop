@@ -752,8 +752,9 @@ export class VoiceService {
       return await new Promise<SynthesizeResult>((resolve) => {
         const finish = async (code: number | null, stdout: string, stderr: string): Promise<void> => {
           if (code !== 0 || !fs.existsSync(tempOut)) {
-              console.warn('[VoiceService] Python TTS process failed:', stderr || stdout)
-              resolve({ success: false, error: stderr || `TTS process exited with code ${code}` })
+              const detail = [stdout.trim(), stderr.trim()].filter(Boolean).join('\n')
+              console.warn('[VoiceService] Python TTS process failed:', detail)
+              resolve({ success: false, error: stdout.trim() || stderr || `TTS process exited with code ${code}` })
               return
             }
   
