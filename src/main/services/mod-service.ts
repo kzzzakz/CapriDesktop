@@ -418,24 +418,31 @@ class ModService {
 
     const stored = this.writeModToDisk(merged)
     if (this.loadIndex().activeModId === id || input.activate) {
-      this.activateMod(id)
+      this.activateMod(id, existing)
     } else {
       this.resolvedActiveCache = undefined
     }
     return { ok: true, mod: this.resolveMod(stored), state: this.listMods() }
   }
 
-  public activateMod(id: string | null): ModsStatePayload {
+  /** Puts back what a mod changed (everything without one) from the settings saved before the first mod */
+  private restoreDefaults(backup: NonNullable<ModsIndex['defaultBackup']>, changedBy?: CharacterModManifest | null): void {
+    if (!changedBy || changedBy.systemPrompt?.trim()) {
+      if (backup.hadCustomPrompt && backup.prompt) setSystemPrompt(backup.prompt)
+      else resetSystemPrompt()
+    }
+    if (!changedBy || changedBy.tone || changedBy.teasing) {
+      setPersonaStyle({ tone: backup.tone || 'default', teasing: backup.teasing || 'default' })
+    }
+    if (backup.voice && (!changedBy || changedBy.voice)) this.applyVoicePreset(backup.voice)
+  }
+
+  /** `replaced` is the active mod as it was before an edit overwrote it on disk */
+  public activateMod(id: string | null, replaced?: CharacterModManifest | null): ModsStatePayload {
     const index = this.loadIndex()
     if (!id) {
       // Restore default Capri
-      if (index.activeModId && index.defaultBackup) {
-        const b = index.defaultBackup
-        if (b.hadCustomPrompt && b.prompt) setSystemPrompt(b.prompt)
-        else resetSystemPrompt()
-        setPersonaStyle({ tone: b.tone || 'default', teasing: b.teasing || 'default' })
-        if (b.voice) this.applyVoicePreset(b.voice)
-      }
+      if (index.activeModId && index.defaultBackup) this.restoreDefaults(index.defaultBackup)
       this.saveIndex({ activeModId: null })
       this.resolvedActiveCache = null
       const state = this.listMods()
@@ -459,6 +466,10 @@ class ModService {
       }
     }
 
+    if (index.activeModId && defaultBackup) {
+      const previous = index.activeModId === id && replaced ? replaced : this.readManifest(index.activeModId)
+      this.restoreDefaults(defaultBackup, previous)
+    }
     if (manifest.systemPrompt?.trim()) {
       setSystemPrompt(manifest.systemPrompt)
     }
