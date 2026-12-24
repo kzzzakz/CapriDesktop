@@ -393,7 +393,8 @@ class ModService {
 
     const id = input.id ? sanitizeModId(input.id) : this.freeModId(sanitizeModId(name))
     const existing = this.readManifest(id)
-    const voice = input.voice ?? (input.includeCurrentVoice ? this.captureCurrentVoicePreset() : existing?.voice)
+    const keptVoice = input.includeCurrentVoice === false ? undefined : existing?.voice
+    const voice = input.voice ?? (input.includeCurrentVoice ? this.captureCurrentVoicePreset() : keptVoice)
 
     const merged: CharacterModManifest = {
       formatVersion: MOD_FORMAT_VERSION,
