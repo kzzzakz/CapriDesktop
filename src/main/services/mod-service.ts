@@ -336,6 +336,13 @@ class ModService {
     return manifest ? this.resolveMod(manifest) : null
   }
 
+  /** Names that make the same folder name get a number, so a new mod never replaces another one */
+  private freeModId(wanted: string): string {
+    let id = wanted
+    for (let n = 2; fs.existsSync(this.modDir(id)); n++) id = `${wanted.slice(0, 40)}-${n}`
+    return id
+  }
+
   private writeModToDisk(mod: CharacterModManifest): CharacterModManifest {
     const dir = this.modDir(mod.id)
     const spritesDir = path.join(dir, 'sprites')
@@ -384,7 +391,7 @@ class ModService {
     const characterName = String(input.characterName || name || '').trim().slice(0, 40)
     if (!name || !characterName) return { ok: false, error: 'Character name is required.' }
 
-    const id = sanitizeModId(input.id || name)
+    const id = input.id ? sanitizeModId(input.id) : this.freeModId(sanitizeModId(name))
     const existing = this.readManifest(id)
     const voice = input.voice ?? (input.includeCurrentVoice ? this.captureCurrentVoicePreset() : existing?.voice)
 
@@ -538,7 +545,7 @@ class ModService {
       const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
       const validated = validateModPackage(raw)
       if (!validated.ok) return { ok: false, error: validated.error }
-      const stored = this.writeModToDisk(validated.mod)
+      const stored = this.writeModToDisk({ ...validated.mod, id: this.freeModId(validated.mod.id) })
       const state = activate ? this.activateMod(stored.id) : this.listMods()
       return { ok: true, mod: this.resolveMod(stored), state }
     } catch (err: any) {
