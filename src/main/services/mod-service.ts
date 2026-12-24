@@ -10,6 +10,7 @@ import * as path from 'path'
 import {
   MOD_FORMAT_VERSION,
   SPRITE_SLOTS,
+  defaultPreview,
   isSafeAudioDataUrl,
   isSafeMediaDataUrl,
   sanitizeModId,
@@ -274,7 +275,7 @@ class ModService {
     if (manifest.preview) {
       preview = isSafeMediaDataUrl(manifest.preview) ? manifest.preview : fileToDataUrl(path.join(dir, manifest.preview))
     }
-    if (!preview) preview = sprites.standing || sprites.idle || sprites.happy || Object.values(sprites)[0]
+    if (!preview) preview = defaultPreview(sprites)
     return { ...manifest, preview, sprites }
   }
 
@@ -322,7 +323,7 @@ class ModService {
           preview = isSafeMediaDataUrl(manifest.preview) ? manifest.preview : fileToDataUrl(path.join(dir, manifest.preview))
         }
         if (!preview) {
-          const firstRel = Object.values(manifest.sprites || {}).find(Boolean)
+          const firstRel = defaultPreview(manifest.sprites || {})
           if (firstRel) preview = isSafeMediaDataUrl(firstRel) ? firstRel : fileToDataUrl(path.join(dir, firstRel))
         }
         mods.push({
@@ -557,13 +558,20 @@ class ModService {
       ...resolved,
       formatVersion: MOD_FORMAT_VERSION
     }
+    if (pack.preview === defaultPreview(pack.sprites)) delete pack.preview
+    const packed = JSON.stringify(pack, null, 2)
+    const packedBytes = Buffer.byteLength(packed)
+    if (packedBytes > MAX_MOD_FILE_BYTES) {
+      const size = (packedBytes / 1024 / 1024).toFixed(1)
+      return { ok: false, error: `This mod takes ${size} MB once packed and the limit is 45 MB. Use smaller sprites and export it again.` }
+    }
     const save = await dialog.showSaveDialog({
       defaultPath: `${manifest.id}.caprimod`,
       filters: [{ name: 'Capri Character Mod', extensions: ['caprimod', 'json'] }]
     })
     if (save.canceled || !save.filePath) return { ok: false, canceled: true }
     try {
-      fs.writeFileSync(save.filePath, JSON.stringify(pack, null, 2), 'utf-8')
+      fs.writeFileSync(save.filePath, packed, 'utf-8')
       return { ok: true, path: save.filePath }
     } catch (err: any) {
       return { ok: false, error: err?.message || String(err) }

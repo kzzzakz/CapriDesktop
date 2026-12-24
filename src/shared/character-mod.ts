@@ -373,6 +373,11 @@ const SUSPICIOUS_PROMPT_PATTERNS = [
   /\bignore\s+(?:all\s+)?previous\s+instructions\b[^.\n]{0,100}\b(?:run|execute|download|powershell|cmd|shell)\b/i
 ]
 
+/** The sprite shown as the preview of a mod that has no image of its own for it */
+export function defaultPreview(sprites: Partial<Record<SpriteSlot, string>>): string | undefined {
+  return sprites.standing || sprites.idle || sprites.happy || Object.values(sprites)[0]
+}
+
 export function hasSuspiciousPromptInjection(prompt: string): boolean {
   return SUSPICIOUS_PROMPT_PATTERNS.some((re) => re.test(prompt))
 }
@@ -397,7 +402,7 @@ export function validateModPackage(raw: unknown): { ok: true; mod: CharacterModM
     }
   }
 
-  const preview = isSafeMediaDataUrl(obj.preview) ? obj.preview : sprites.standing || sprites.idle || sprites.happy || Object.values(sprites)[0]
+  const preview = isSafeMediaDataUrl(obj.preview) && obj.preview !== defaultPreview(sprites) ? obj.preview : undefined
 
   const wakeWords = Array.isArray(obj.wakeWords)
     ? obj.wakeWords
